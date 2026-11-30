@@ -1,4 +1,5 @@
 #include <fax.h>
+#include <fax_fit.h>
 #include <fax_form.h>
 #include <xml_io.h>
 
@@ -122,7 +123,7 @@ void test_fit_round_trip(
 void test_fits() {
   {
     Vector x(50);
-    for (Index i = 0; i < 50; i++) x[i] = -100.0 + 200.0 * i / 49.0;
+    for (Index i = 0; i < 50; i++) x[i] = -100.0 + 200.0 * static_cast<Numeric>(i) / 49.0;
 
     Matrix c(2, 3);
     c[0, 0] = 0.3;
@@ -156,7 +157,7 @@ void test_fits() {
   {
     // A temperature abscissa with both signs, anchored at the reference
     Vector x(60);
-    for (Index i = 0; i < 60; i++) x[i] = -110.0 + 220.0 * i / 59.0;
+    for (Index i = 0; i < 60; i++) x[i] = -110.0 + 220.0 * static_cast<Numeric>(i) / 59.0;
 
     Matrix c(5, 2);
     c[0, 0] = 1.0;
@@ -199,15 +200,42 @@ FaxRecord make_record() {
 
   r.temperature_coefficients = Matrix(5, 3, 0.0);
   for (Index j = 0; j < 3; j++) {
-    r.temperature_coefficients[0, j] = 1.0 + 0.1 * j;
-    r.temperature_coefficients[1, j] = 1e-3 * (j + 1);
-    r.temperature_coefficients[3, j] = 1e-4 * (j + 1);
+    const auto f                     = static_cast<Numeric>(j);
+    r.temperature_coefficients[0, j] = 1.0 + 0.1 * f;
+    r.temperature_coefficients[1, j] = 1e-3 * (f + 1.0);
+    r.temperature_coefficients[3, j] = 1e-4 * (f + 1.0);
   }
 
   r.x_p_range = Vector2{0.0, 11.0};
   r.x_t_range = Vector2{-120.0, 120.0};
   r.set_coefficient_names();
   return r;
+}
+
+void test_sampling() {
+  fax::TrainingConfig cfg;
+  cfg.n_samples            = 200;
+  cfg.temperature_envelope = fax::default_temperature_envelope();
+
+  const auto atm = fax::sample_reference_atmospheres("O3"_spec, cfg);
+  check(atm.size() >= 200, "sampled too few cases");
+
+  bool has_reference = false;
+  for (const auto& point : atm) {
+    check(point.pressure >= cfg.pressure_range[0] and point.pressure <= cfg.pressure_range[1],
+          "sampled pressure outside the range");
+    check(point.temperature >= 120.0 and point.temperature <= 360.0, "sampled temperature outside the envelope");
+    check(point["O3"_spec] == fax::reference_vmr("O3"_spec), "sampled the wrong volume mixing ratio");
+    if (point.pressure == cfg.ref_pressure and point.temperature == cfg.ref_temperature) has_reference = true;
+  }
+  check(has_reference, "the reference state is missing from the samples");
+
+  const auto again = fax::sample_reference_atmospheres("O3"_spec, cfg);
+  check(again.size() == atm.size(), "sampling is not deterministic");
+  for (Index i = 0; i < static_cast<Index>(atm.size()); i++) {
+    check(again[i].pressure == atm[i].pressure and again[i].temperature == atm[i].temperature,
+          "sampling is not deterministic");
+  }
 }
 
 void test_xml_round_trip() {
@@ -244,7 +272,7 @@ void test_record_evaluation() {
   for (Numeric p : {0.1, 1.0, 100.0, 1e4, 1e5}) {
     for (Numeric t : {120.0, 240.0, 360.0}) {
       const Vector x = r.xsec(p, t, 1e-3);
-      for (Index i = 0; i < x.size(); i++) {
+      for (Index i = 0; i < static_cast<Index>(x.size()); i++) {
         check(std::isfinite(x[i]) and x[i] >= 0.0, "cross-section is not finite or negative");
       }
     }
@@ -258,6 +286,7 @@ int main() {
     test_bounds();
     test_pole_free();
     test_fits();
+    test_sampling();
     test_xml_round_trip();
     test_record_evaluation();
     std::cout << "All FAX tests passed\n";

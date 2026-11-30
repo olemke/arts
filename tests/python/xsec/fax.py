@@ -167,3 +167,129 @@ if __name__ == "__main__":
     test_evaluation_matches_numpy()
     test_xml_round_trip_and_catalog()
     test_spectral_propmat()
+
+
+# Keep only the lines that matter for the narrow test bands, in both the
+# training and the reference workspace
+LINE_MARGIN = 1.0e11
+
+
+def _trim_lines(ws):
+    ws.abs_bands.keep_frequencies(
+        fmin=float(np.asarray(ws.freq_grid)[0]) - LINE_MARGIN,
+        fmax=float(np.asarray(ws.freq_grid)[-1]) + LINE_MARGIN,
+    )
+
+
+def _lbl_xsec(atm, f):
+    """Line-by-line cross-sections through the lookup-table machinery."""
+    above = pyarts.arts.AtmPoint(atm)
+    above.pressure = atm.pressure * 1.2
+
+    ws = pyarts.Workspace()
+    ws.abs_speciesSet(species=["O3"])
+    ws.ReadCatalogData()
+    ws.freq_grid = f
+    _trim_lines(ws)
+    ws.abs_lookup_dataInit()
+    ws.abs_lookup_dataPrecomputeAll(
+        atm_profile=[above, atm],
+        freq_grid=pyarts.arts.AscendingGrid(f),
+        temperature_perturbation=pyarts.arts.AscendingGrid(),
+        water_perturbation=pyarts.arts.AscendingGrid(),
+    )
+    out = ws.abs_lookup_data.spectral_propmat(
+        f=f, atm=atm, spec="O3", p_interp_order=1, f_interp_order=1
+    )
+    return np.asarray(out)[:, 0] / atm.number_density("O3")
+
+
+def test_train_against_lines():
+    f = np.linspace(3.0e12, 3.1e12, 5)
+
+    ws = pyarts.Workspace()
+    ws.abs_speciesSet(species=["O3"])
+    ws.ReadCatalogData()
+    ws.freq_grid = f
+    _trim_lines(ws)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ws.abs_fax_dataTrain(
+            species="O3",
+            n_samples=120,
+            max_iter=2,
+            line_cutoff=-1.0,
+            random_seed=5,
+            basename=tmp,
+        )
+        assert (Path(tmp) / "fax" / "O3-FAX.xml").exists()
+
+        ws2 = pyarts.Workspace()
+        ws2.abs_speciesSet(species=["O3-FAX"])
+        ws2.ReadCatalogData(basename=tmp + "/")
+        rec = ws2.abs_fax_data["O3"]
+
+    # The model reproduces the reference state exactly
+    np.testing.assert_allclose(rec.xsec(1e4, 240.0, 1e-9), np.asarray(rec.xsec0), rtol=1e-12, atol=0.0)
+
+    atm = pyarts.arts.AtmPoint()
+    atm.temperature = 230.0
+    atm["O3"] = 1e-6
+    atm["N2"] = 0.7808
+    atm["O2"] = 0.2095
+
+    for pressure in (2.0e4, 5.0e4):
+        atm.pressure = pressure
+        ref = _lbl_xsec(atm, f)
+        got = np.asarray(rec.xsec(atm.pressure, atm.temperature, 1e-6))
+
+        assert np.all(np.isfinite(got)) and np.all(got >= 0.0)
+        rel = np.abs(got - ref) / np.maximum(ref, 1e-300)
+        assert np.median(rel) < 0.2, (pressure, np.median(rel))
+        assert rel.max() < 1.0, (pressure, rel.max())
+
+
+def test_train_log_combination():
+    f = np.linspace(3.0e12, 3.1e12, 2)
+
+    ws = pyarts.Workspace()
+    ws.abs_speciesSet(species=["O3"])
+    ws.ReadCatalogData()
+    ws.freq_grid = f
+    _trim_lines(ws)
+    ws.abs_fax_dataTrain(
+        species="O3",
+        combination="Log",
+        n_samples=120,
+        max_iter=2,
+        line_cutoff=-1.0,
+        random_seed=3,
+        basename="",
+    )
+
+    rec = ws.abs_fax_data["O3"]
+
+    atm = pyarts.arts.AtmPoint()
+    atm.temperature = 230.0
+    atm["O3"] = 1e-6
+    atm["N2"] = 0.7808
+    atm["O2"] = 0.2095
+
+    # The log combination is additive in log space, so its accuracy is lower
+    for pressure in (2.0e4, 5.0e4):
+        atm.pressure = pressure
+        ref = _lbl_xsec(atm, f)
+        got = np.asarray(rec.xsec(pressure, atm.temperature, 1e-6))
+
+        assert np.all(np.isfinite(got)) and np.all(got >= 0.0)
+        rel = np.abs(got - ref) / np.maximum(ref, 1e-300)
+        assert np.median(rel) < 0.4, (pressure, np.median(rel))
+        assert rel.max() < 1.0, (pressure, rel.max())
+
+
+if __name__ == "__main__":
+    test_evaluation_matches_numpy()
+    test_xml_round_trip_and_catalog()
+    test_spectral_propmat()
+    test_train_against_lines()
+    test_train_log_combination()

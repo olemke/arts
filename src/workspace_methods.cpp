@@ -556,7 +556,7 @@ Each species is read from ``<basename><SPECIES>-FAX.xml``.
     location of this data, you can use that method to automagically read
     the data more easily than calling this method directly.
 )--",
-      .author    = {"Patrick Eriksson"},
+      .author    = {"Oliver Lemke", "Ravikiran Hegde"},
       .out       = {"abs_fax_data"},
       .in        = {"abs_species"},
       .gin       = {"basename", "ignore_missing"},
@@ -568,7 +568,7 @@ Each species is read from ``<basename><SPECIES>-FAX.xml``.
   wsm_data["abs_fax_dataInit"] = {
       .desc   = R"--(Initialize an empty FAX data map.
 )--",
-      .author = {"Patrick Eriksson"},
+      .author = {"Oliver Lemke", "Ravikiran Hegde"},
       .out    = {"abs_fax_data"},
   };
 
@@ -581,12 +581,131 @@ sub-directory.
 
 The directory is created if it does not exist.
 )--",
-      .author = {"Patrick Eriksson"},
+      .author = {"Oliver Lemke", "Ravikiran Hegde"},
       .in     = {"abs_fax_data"},
       .gin    = {"dir"},
       .gin_type = {"String"},
       .gin_value = {String{}},
       .gin_desc  = {R"--(Directory to write the files to)--"},
+  };
+
+  wsm_data["abs_fax_dataTrain"] = {
+      .desc = R"--(Train FAX cross-section models against line-by-line references.
+
+For every species selected from *abs_species* this computes reference
+cross-sections with line-by-line absorption and fits the FAX functional forms
+to them, storing the result in *abs_fax_data*.
+
+The reference cases are sampled in the part of the (p, T) plane the atmosphere
+occupies, so that no case falls in a corner that cannot exist.  Pressure strata
+are spaced by ``pressure_weight``: 0 is uniform in log pressure and 1 is
+uniform in pressure.  The temperature range at each pressure is interpolated
+in log pressure from ``temperature_envelope``, whose rows are
+``(pressure, T_min, T_max)``.
+
+Each species tag group builds the reference like it would build its
+absorption: plain tags add the line absorption of their isotopologue,
+predefined tags add their predefined model, and CIA tags add the binary
+absorption of their pair.  A by-line cutoff at ``line_cutoff`` is applied to
+the line absorption.
+
+The defaults are the "atmospheric_nolog" configuration of the Python FAX
+reference implementation: a ``ShiftedReciprocalLaurent`` pressure form, a
+``Rational`` temperature form, a product combination, ``ref_pressure`` = 1e4 Pa
+and ``ref_temperature`` = 240 K.
+
+The cross-section below which a frequency is not worth fitting is derived from
+the species' representative column amount when ``xsec_floor`` is negative.
+The same holds for ``ref_vmr`` and ``self_scaling``, which fall back to the
+per-species values when negative.
+
+If ``basename`` is not empty, the trained models are written to
+``<basename>/fax/<SPECIES>-FAX.xml``, which is where *ReadCatalogData* reads
+FAX data from.
+)--",
+      .author = {"Oliver Lemke", "Ravikiran Hegde"},
+      .out    = {"abs_fax_data"},
+      .in = {"abs_fax_data", "abs_species", "freq_grid", "abs_bands", "abs_ecs_data", "abs_predef_data", "abs_cia_data"},
+      .gin = {"species",
+              "pressure_range",
+              "n_samples",
+              "pressure_weight",
+              "temperature_envelope",
+              "random_seed",
+              "ref_pressure",
+              "ref_temperature",
+              "ref_vmr",
+              "self_scaling",
+              "xsec_floor",
+              "pressure_form",
+              "temperature_form",
+              "combination",
+              "temperature_variable",
+              "line_cutoff",
+              "max_iter",
+              "frequency_chunk",
+              "memory_budget",
+              "basename"},
+      .gin_type = {"SpeciesEnum",
+                   "Vector2",
+                   "Index",
+                   "Numeric",
+                   "Matrix",
+                   "Index",
+                   "Numeric",
+                   "Numeric",
+                   "Numeric",
+                   "Numeric",
+                   "Numeric",
+                   "String",
+                   "String",
+                   "String",
+                   "String",
+                   "Numeric",
+                   "Index",
+                   "Index",
+                   "Numeric",
+                   "String"},
+      .gin_value = {SpeciesEnum::Bath,
+                    Vector2{0.01, 1.1e5},
+                    Index{2000},
+                    Numeric{0.5},
+                    Matrix{},
+                    Index{42},
+                    Numeric{1e4},
+                    Numeric{240.0},
+                    Numeric{-1.0},
+                    Numeric{-1.0},
+                    Numeric{-1.0},
+                    String{"ShiftedReciprocalLaurent"},
+                    String{"Rational"},
+                    String{"Product"},
+                    String{"dT"},
+                    Numeric{750e9},
+                    Index{4},
+                    Index{2000},
+                    Numeric{1.0e9},
+                    String{}},
+      .gin_desc = {R"--(Species to train, Bath means all in *abs_species*)--",
+                   R"--(The sampled pressure range)--",
+                   R"--(The number of sampled (pressure, temperature) cases)--",
+                   R"--(How pressure strata are spaced: 0 is uniform in log pressure, 1 is uniform in pressure)--",
+                   R"--(The temperature range at each pressure as (pressure, T_min, T_max) rows, empty means the default envelope)--",
+                   R"--(The seed of the sampling)--",
+                   R"--(The reference pressure)--",
+                   R"--(The reference temperature)--",
+                   R"--(The reference volume mixing ratio, negative means per species)--",
+                   R"--(The self-broadening scaling, negative means per species)--",
+                   R"--(Cross-sections below this are not fitted, negative means the relevance floor)--",
+                   R"--(The pressure functional form, see *FaxForm*)--",
+                   R"--(The temperature functional form, see *FaxForm*)--",
+                   R"--(How the two factors combine, see *FaxCombination*)--",
+                   R"--(The temperature abscissa, see *FaxTemperatureVariable*)--",
+                   R"--(By-line cutoff frequency for the line-by-line reference, non-positive disables it)--",
+                   R"--(The number of alternating least-squares iterations)--",
+                   R"--(The number of frequencies fitted at a time)--",
+                   R"--(The working memory budget of one frequency chunk)--",
+                   R"--(Catalog to write the trained models to, empty writes nothing)--"},
   };
 
   wsm_data["abs_cia_dataReadFromCIA"] = {      .desc =
@@ -1774,7 +1893,7 @@ The model is analytic in pressure and temperature, so unlike
 *spectral_propmatAddXsecFit* it does not interpolate its coefficients; only the
 frequency grid is interpolated.
 )--",
-      .author    = {"Patrick Eriksson"},
+      .author    = {"Oliver Lemke", "Ravikiran Hegde"},
       .out       = {"spectral_propmat"},
       .in        = {"spectral_propmat", "select_species", "jac_targets", "freq_grid", "atm_point", "abs_fax_data"},
       .gin       = {"force_p", "force_t"},

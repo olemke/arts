@@ -1,6 +1,7 @@
 add_library(fax STATIC
   fax.cc
   fax_form.cc
+  fax_fit.cc
 )
 
 target_link_libraries(fax PUBLIC
