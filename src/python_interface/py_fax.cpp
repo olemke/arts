@@ -22,10 +22,15 @@ void py_fax(py::module_& m) try {
       .def_rw("temperature_variable",
               &FaxRecord::temperature_variable,
               "The temperature abscissa\n\n.. :class:`~pyarts3.arts.FaxTemperatureVariable`")
-      .def_rw("ref_pressure", &FaxRecord::ref_pressure, "The reference pressure [Pa]")
-      .def_rw("ref_temperature", &FaxRecord::ref_temperature, "The reference temperature [K]")
-      .def_rw("ref_vmr", &FaxRecord::ref_vmr, "The reference volume mixing ratio")
-      .def_rw("self_scaling", &FaxRecord::self_scaling, "The self-broadening scaling of the pressure abscissa")
+      .def_rw(
+          "ref_pressure", &FaxRecord::ref_pressure, "The reference pressure [Pa]\n\n.. :class:`~pyarts3.arts.Numeric`")
+      .def_rw("ref_temperature",
+              &FaxRecord::ref_temperature,
+              "The reference temperature [K]\n\n.. :class:`~pyarts3.arts.Numeric`")
+      .def_rw("ref_vmr", &FaxRecord::ref_vmr, "The reference volume mixing ratio\n\n.. :class:`~pyarts3.arts.Numeric`")
+      .def_rw("self_scaling",
+              &FaxRecord::self_scaling,
+              "The self-broadening scaling of the pressure abscissa\n\n.. :class:`~pyarts3.arts.Numeric`")
       .def_rw("f_grid", &FaxRecord::f_grid, "The frequency grid [Hz]\n\n.. :class:`~pyarts3.arts.AscendingGrid`")
       .def_rw("xsec0",
               &FaxRecord::xsec0,

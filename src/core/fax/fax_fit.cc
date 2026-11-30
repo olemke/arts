@@ -332,8 +332,9 @@ FaxRecord fit_species(const SpeciesEnum&     species,
 
   const Numeric xsec_floor = config.xsec_floor > 0.0 ? config.xsec_floor : xsec_relevance_floor(species);
 
-  const ArrayOfSpeciesTag tags = species_tags(inputs.abs_species, species);
-  if (tags.empty()) arts::user_error("No absorption tags for species {}", species);
+  const std::vector<ReferenceTag> prepared = prepare_reference(
+      inputs.abs_species, species, inputs.abs_bands, inputs.abs_predef_data, inputs.abs_cia_data, config.line_cutoff);
+  if (prepared.empty()) arts::user_error("No absorption tags for species {}", species);
 
   const ArrayOfAtmPoint atm_profile = sample_reference_atmospheres(species, config);
   const Index           n_cases     = atm_profile.size();
@@ -385,14 +386,12 @@ FaxRecord fit_species(const SpeciesEnum&     species,
         Vector xsec(nc);
         reference_xsec(xsec,
                        species,
-                       tags,
+                       prepared,
                        f_chunk,
-                       inputs.abs_bands,
                        inputs.abs_ecs_data,
                        inputs.abs_predef_data,
                        inputs.abs_cia_data,
-                       atm_profile[i],
-                       config.line_cutoff);
+                       atm_profile[i]);
         for (Index j = 0; j < nc; j++) reference[i, j] = xsec[j];
       } catch (std::exception& e) {
 #pragma omp critical

@@ -317,16 +317,78 @@ Matrix default_temperature_envelope() {
   return out;
 }
 
-void reference_xsec(VectorView                 xsec,
-                    const SpeciesEnum&         species,
-                    const ArrayOfSpeciesTag&   tags,
-                    const AscendingGrid&       f_grid,
-                    const AbsorptionBands&     abs_bands,
-                    const LinemixingEcsData&   abs_ecs_data,
-                    const PredefinedModelData& abs_predef_data,
-                    const CIARecords&          abs_cia_data,
-                    const AtmPoint&            atm_point,
-                    Numeric                    line_cutoff) {
+std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_species,
+                                            const SpeciesEnum&         species,
+                                            const AbsorptionBands&     abs_bands,
+                                            const PredefinedModelData& abs_predef_data,
+                                            const CIARecords&          abs_cia_data,
+                                            Numeric                    line_cutoff) {
+  std::vector<ReferenceTag> tags;
+
+  for (const auto& tag : abs_species) {
+    if (tag.Spec() != species) continue;
+
+    switch (tag.Type()) {
+      case SpeciesTagType::Plain: {
+        const SpeciesIsotope isot = tag.Isotopologue();
+        const bool           all  = isot.is_joker();
+
+        ReferenceTag out;
+        out.type = ReferenceTag::Type::Lines;
+
+        for (const auto& [key, band] : abs_bands) {
+          if (all ? key.isot.spec == species : key.isot == isot) {
+            AbsorptionBand copy = band;
+            if (line_cutoff > 0.0) {
+              copy.cutoff.type  = LineByLineCutoffType::ByLine;
+              copy.cutoff.value = line_cutoff;
+            }
+            out.bands.emplace(key, std::move(copy));
+          }
+        }
+
+        if (not out.bands.empty()) tags.push_back(std::move(out));
+        break;
+      }
+
+      case SpeciesTagType::Predefined: {
+        const auto isot = tag.Isotopologue();
+        if (abs_predef_data.contains(isot)) {
+          ReferenceTag out;
+          out.type = ReferenceTag::Type::Predefined;
+          out.isot = isot;
+          tags.push_back(std::move(out));
+        }
+        break;
+      }
+
+      case SpeciesTagType::Cia: {
+        const SpeciesEnumPair pair{species, tag.cia_2nd_species};
+        if (abs_cia_data.contains(pair)) {
+          ReferenceTag out;
+          out.type = ReferenceTag::Type::Cia;
+          out.pair = pair;
+          tags.push_back(std::move(out));
+        }
+        break;
+      }
+
+      case SpeciesTagType::XsecFit:  // A FAX reference is not built from cross-section fits
+      case SpeciesTagType::Fax:      break;
+    }
+  }
+
+  return tags;
+}
+
+void reference_xsec(VectorView                       xsec,
+                    const SpeciesEnum&               species,
+                    const std::vector<ReferenceTag>& tags,
+                    const AscendingGrid&             f_grid,
+                    const LinemixingEcsData&         abs_ecs_data,
+                    const PredefinedModelData&       abs_predef_data,
+                    const CIARecords&                abs_cia_data,
+                    const AtmPoint&                  atm_point) {
   const Index nf = f_grid.size();
   if (static_cast<Index>(xsec.size()) != nf) arts::user_error("Bad reference cross-section output size");
 
@@ -336,41 +398,33 @@ void reference_xsec(VectorView                 xsec,
   const Vector2         los{180.0, 0.0};
 
   for (const auto& tag : tags) {
-    if (tag.Spec() != species) continue;
-
-    switch (tag.Type()) {
-      case SpeciesTagType::Plain: {
-        const SpeciesIsotope isot = tag.Isotopologue();
-        const bool           all  = isot.is_joker();
-
-        AbsorptionBands bands;
-        for (const auto& [key, band] : abs_bands) {
-          if (all ? key.isot.spec == species : key.isot == isot) {
-            AbsorptionBand copy = band;
-            if (line_cutoff > 0.0) {
-              copy.cutoff.type  = LineByLineCutoffType::ByLine;
-              copy.cutoff.value = line_cutoff;
-            }
-            bands.emplace(key, std::move(copy));
-          }
-        }
-
-        if (bands.empty()) continue;
-
+    switch (tag.type) {
+      case ReferenceTag::Type::Lines: {
         PropmatVector pm(nf, Propmat{0.0});
         StokvecVector sv(nf, Stokvec{0.0});
         PropmatMatrix dpm(0, nf);
         StokvecMatrix dsv(0, nf);
-        lbl::calculate(
-            pm, sv, dpm, dsv, f_grid, Range(0, nf), jac_targets, species, bands, abs_ecs_data, atm_point, los, true);
+        lbl::calculate(pm,
+                       sv,
+                       dpm,
+                       dsv,
+                       f_grid,
+                       Range(0, nf),
+                       jac_targets,
+                       species,
+                       tag.bands,
+                       abs_ecs_data,
+                       atm_point,
+                       los,
+                       true);
 
         for (Index i = 0; i < nf; i++) absorption[i] += pm[i].A();
         break;
       }
 
-      case SpeciesTagType::Predefined: {
-        const auto it = abs_predef_data.find(tag.Isotopologue());
-        if (it == abs_predef_data.end()) continue;
+      case ReferenceTag::Type::Predefined: {
+        const auto it = abs_predef_data.find(tag.isot);
+        if (it == abs_predef_data.end()) break;
 
         PropmatVector pm(nf, Propmat{0.0});
         PropmatMatrix dpm(0, nf);
@@ -380,10 +434,9 @@ void reference_xsec(VectorView                 xsec,
         break;
       }
 
-      case SpeciesTagType::Cia: {
-        const SpeciesEnumPair pair{species, tag.cia_2nd_species};
-        auto                  it = abs_cia_data.find(pair);
-        if (it == abs_cia_data.end()) continue;
+      case ReferenceTag::Type::Cia: {
+        const auto it = abs_cia_data.find(tag.pair);
+        if (it == abs_cia_data.end()) break;
 
         Vector cia_xsec(nf);
         it->second.Extract(cia_xsec, f_grid, atm_point.temperature, 0.5, 0);
@@ -391,13 +444,10 @@ void reference_xsec(VectorView                 xsec,
         // The tag is a unary cross-section, so the collision partner's density
         // remains as a factor
         const Numeric nd      = atm_point.number_density();
-        const Numeric vmr_2nd = atm_point[tag.cia_2nd_species];
+        const Numeric vmr_2nd = atm_point[tag.pair.spec2];
         for (Index i = 0; i < nf; i++) absorption[i] += cia_xsec[i] * nd * vmr_2nd;
         break;
       }
-
-      case SpeciesTagType::XsecFit:  // A FAX reference is not built from cross-section fits
-      case SpeciesTagType::Fax:      break;
     }
   }
 
