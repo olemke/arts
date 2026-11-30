@@ -13,6 +13,7 @@
 #include <xml.h>
 
 #include <unordered_map>
+#include <vector>
 
 /** A single FAX cross-section model of one species.
  *
@@ -108,36 +109,63 @@ namespace fax {
 //! The names of the coefficients of a form
 [[nodiscard]] ArrayOfString coefficient_names(FaxForm form);
 
-/*! Compute reference cross-sections with line-by-line absorption for one species.
+//! One contributor to a reference cross-section, prepared once per species
+struct ReferenceTag {
+  enum class Type { Lines, Predefined, Cia } type{Type::Lines};
+
+  //! The line absorption of the tag, empty unless the tag is a line tag
+  AbsorptionBands bands{};
+
+  //! The predefined model isotopologue of the tag
+  SpeciesIsotope isot{};
+
+  //! The collision-induced pair of the tag
+  SpeciesEnumPair pair{};
+};
+
+/*! Prepare the contributors of a species' reference cross-section.
  *
- * The tags are treated like one tag group: plain tags add line absorption of
- * their isotopologue, predefined tags add their predefined model, and CIA tags
- * add the binary absorption of their pair multiplied by the number density of
- * the collision partner.  This mirrors computing the cross-section per tag and
- * summing the results, so a species tagged both as lines and as a predefined
- * model is not double counted.
+ * Plain tags contribute the line absorption of their isotopologue, predefined
+ * tags contribute their predefined model, and CIA tags contribute the binary
+ * absorption of their pair multiplied by the number density of the collision
+ * partner.  This mirrors computing the cross-section per tag and summing the
+ * results, so a species tagged both as lines and as a predefined model is not
+ * double counted.  Bands are copied and get their by-line cutoff here, once,
+ * rather than for every reference case.
+ *
+ * @param[in] abs_species The species tags
+ * @param[in] species The species the cross-section is per molecule of
+ * @param[in] abs_bands The line-by-line bands
+ * @param[in] abs_predef_data The predefined model data
+ * @param[in] abs_cia_data The collision-induced absorption data
+ * @param[in] line_cutoff Apply a by-line cutoff at this frequency [Hz], <= 0 disables
+ */
+[[nodiscard]] std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_species,
+                                                          const SpeciesEnum&         species,
+                                                          const AbsorptionBands&     abs_bands,
+                                                          const PredefinedModelData& abs_predef_data,
+                                                          const CIARecords&          abs_cia_data,
+                                                          Numeric                    line_cutoff);
+
+/*! Compute reference cross-sections at one atmospheric point.
  *
  * @param[out] xsec Cross-sections [m^2 per molecule], as long as *f_grid*
  * @param[in] species The species the cross-section is per molecule of
- * @param[in] tags The species tags of the group
+ * @param[in] tags The prepared contributors, see *prepare_reference*
  * @param[in] f_grid The frequency grid
- * @param[in] abs_bands The line-by-line bands
  * @param[in] abs_ecs_data The error-corrected sudden data
  * @param[in] abs_predef_data The predefined model data
  * @param[in] abs_cia_data The collision-induced absorption data
  * @param[in] atm_point The atmospheric point
- * @param[in] line_cutoff Apply a by-line cutoff at this frequency [Hz], <= 0 disables
  */
-void reference_xsec(VectorView                 xsec,
-                    const SpeciesEnum&         species,
-                    const ArrayOfSpeciesTag&   tags,
-                    const AscendingGrid&       f_grid,
-                    const AbsorptionBands&     abs_bands,
-                    const LinemixingEcsData&   abs_ecs_data,
-                    const PredefinedModelData& abs_predef_data,
-                    const CIARecords&          abs_cia_data,
-                    const AtmPoint&            atm_point,
-                    Numeric                    line_cutoff);
+void reference_xsec(VectorView                       xsec,
+                    const SpeciesEnum&               species,
+                    const std::vector<ReferenceTag>& tags,
+                    const AscendingGrid&             f_grid,
+                    const LinemixingEcsData&         abs_ecs_data,
+                    const PredefinedModelData&       abs_predef_data,
+                    const CIARecords&                abs_cia_data,
+                    const AtmPoint&                  atm_point);
 
 //! Typical atmospheric volume mixing ratios of the background species of a reference atmosphere
 [[nodiscard]] Numeric default_vmr(const SpeciesEnum& species);
