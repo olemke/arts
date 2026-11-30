@@ -1,5 +1,6 @@
 #include "fax_form.h"
 
+#include <arts_omp.h>
 #include <debug.h>
 
 #include <Eigen/Cholesky>
@@ -481,6 +482,7 @@ Matrix fit(FaxForm form, ConstVectorView x, ConstMatrixView y, ConstMatrixView w
         V(i, 0) = 1.0;
         V(i, 1) = x[i];
       }
+#pragma omp parallel for schedule(dynamic) if (not arts_omp_in_parallel() and n_freq > 1)
       for (Index ifreq = 0; ifreq < n_freq; ifreq++) {
         Eigen::VectorXd b(n_cases), w(n_cases);
         for (Index i = 0; i < n_cases; i++) {
@@ -510,6 +512,7 @@ Matrix fit(FaxForm form, ConstVectorView x, ConstMatrixView y, ConstMatrixView w
       const Eigen::VectorXd lower = Eigen::VectorXd::Zero(3);
       const Eigen::VectorXd upper = Eigen::VectorXd::Ones(3);
 
+#pragma omp parallel for schedule(dynamic) if (not arts_omp_in_parallel() and n_freq > 1)
       for (Index ifreq = 0; ifreq < n_freq; ifreq++) {
         SRLFit model;
         model.x.resize(n_cases);
@@ -628,6 +631,7 @@ Matrix fit(FaxForm form, ConstVectorView x, ConstMatrixView y, ConstMatrixView w
 
       const Numeric b_bound = (1.0 - 0.1) / n_b;
 
+#pragma omp parallel for schedule(dynamic) if (not arts_omp_in_parallel() and n_freq > 1)
       for (Index ifreq = 0; ifreq < n_freq; ifreq++) {
         RationalFit model;
         model.n_a            = n_a;

@@ -622,6 +622,10 @@ per-species values when negative.
 If ``basename`` is not empty, the trained models are written to
 ``<basename>/fax/<SPECIES>-FAX.xml``, which is where *ReadCatalogData* reads
 FAX data from.
+
+The reference calculation and the per-frequency fits are threaded.  As the fit
+is nonlinear, the coefficients may differ in their last digits between runs
+with a different number of threads.
 )--",
       .author = {"Oliver Lemke", "Ravikiran Hegde"},
       .out    = {"abs_fax_data"},
