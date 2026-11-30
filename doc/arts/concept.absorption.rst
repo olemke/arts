@@ -174,6 +174,7 @@ The different ways to compute different :math:`\mathbf{K}_i` are described in th
    :maxdepth: 2
    
    concept.absorption.cia
+   concept.absorption.fax
    concept.absorption.faraday
    concept.absorption.lbl
    concept.absorption.lookup

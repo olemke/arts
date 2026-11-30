@@ -1,5 +1,6 @@
 #include <debug.h>
 #include <fax.h>
+#include <fax_fit.h>
 #include <jacobian.h>
 #include <workspace.h>
 #include <xml_io.h>
@@ -86,6 +87,91 @@ void abs_fax_dataSaveSplit(const FaxRecords& abs_fax_data, const String& dir) tr
   for (const auto& [species, record] : abs_fax_data) {
     const auto filename = path / arts::format("{}-FAX.xml", species);
     xml_write_to_file(filename.string(), record, FileType::ascii, 0);
+  }
+}
+ARTS_METHOD_ERROR_CATCH
+
+void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
+                       const ArrayOfSpeciesTag&   abs_species,
+                       const AscendingGrid&       freq_grid,
+                       const AbsorptionBands&     abs_bands,
+                       const LinemixingEcsData&   abs_ecs_data,
+                       const PredefinedModelData& abs_predef_data,
+                       const CIARecords&          abs_cia_data,
+                       const SpeciesEnum&         species,
+                       const Vector2&             pressure_range,
+                       const Index&               n_samples,
+                       const Numeric&             pressure_weight,
+                       const Matrix&              temperature_envelope,
+                       const Index&               random_seed,
+                       const Numeric&             ref_pressure,
+                       const Numeric&             ref_temperature,
+                       const Numeric&             ref_vmr_,
+                       const Numeric&             self_scaling_,
+                       const Numeric&             xsec_floor_,
+                       const String&              pressure_form,
+                       const String&              temperature_form,
+                       const String&              combination,
+                       const String&              temperature_variable,
+                       const Numeric&             line_cutoff,
+                       const Index&               max_iter,
+                       const Index&               frequency_chunk,
+                       const Numeric&             memory_budget,
+                       const String&              basename) try {
+  ARTS_TIME_REPORT
+
+  if (freq_grid.empty()) arts::user_error("The frequency grid is empty");
+
+  fax::TrainingConfig config;
+  config.pressure_form        = to<FaxForm>(pressure_form);
+  config.temperature_form     = to<FaxForm>(temperature_form);
+  config.combination          = to<FaxCombination>(combination);
+  config.temperature_variable = to<FaxTemperatureVariable>(temperature_variable);
+  config.ref_pressure         = ref_pressure;
+  config.ref_temperature      = ref_temperature;
+  config.ref_vmr              = ref_vmr_;
+  config.self_scaling         = self_scaling_;
+  config.xsec_floor           = xsec_floor_;
+  config.pressure_range       = pressure_range;
+  config.n_samples            = n_samples;
+  config.pressure_weight      = pressure_weight;
+  config.temperature_envelope =
+      temperature_envelope.nrows() > 0 ? temperature_envelope : fax::default_temperature_envelope();
+  config.random_seed     = random_seed;
+  config.line_cutoff     = line_cutoff;
+  config.max_iter        = max_iter;
+  config.frequency_chunk = frequency_chunk;
+  config.memory_budget   = memory_budget;
+
+  if (config.temperature_envelope.ncols() < 3)
+    arts::user_error("The temperature envelope must have three columns, (pressure, T_min, T_max)");
+
+  std::set<SpeciesEnum> unique_species;
+  if (species == SpeciesEnum::Bath) {
+    for (const auto& tag : abs_species) {
+      if (tag.Type() != SpeciesTagType::Fax and tag.Type() != SpeciesTagType::XsecFit)
+        unique_species.insert(tag.Spec());
+    }
+  } else {
+    unique_species.insert(species);
+  }
+
+  if (unique_species.empty()) arts::user_error("No species to train FAX models for");
+
+  const fax::ReferenceInputs inputs{abs_species, abs_bands, abs_ecs_data, abs_predef_data, abs_cia_data};
+
+  for (const auto& spec : unique_species) {
+    if (fax::species_tags(abs_species, spec).empty())
+      arts::user_error("No absorption tags to build a reference for species {}", spec);
+
+    abs_fax_data[spec] = fax::fit_species(spec, freq_grid, inputs, config);
+  }
+
+  if (not basename.empty()) {
+    String dir = basename;
+    if (dir.back() != '/') dir += '/';
+    dir += "fax/";
+    abs_fax_dataSaveSplit(abs_fax_data, dir);
   }
 }
 ARTS_METHOD_ERROR_CATCH
