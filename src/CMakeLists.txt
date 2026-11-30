@@ -138,6 +138,7 @@ add_library(artsworkspace STATIC
   m_fwd.cc
   m_predefined_absorption_models.cc
   m_xsec_fit.cc
+  m_fax.cc
   m_jactargets.cc
   m_jactargets_toggle.cc
   m_lbl.cc

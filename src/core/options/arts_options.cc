@@ -1063,7 +1063,40 @@ Lastly, the unit option of course just retains the current state [W / m :math:`^
       .values_and_desc = {Value{"Plain", "A plain species, one isotopologue or all."},
                           Value{"Predefined", "A predefined model species."},
                           Value{"Cia", "A pair of collision-induced species."},
-                          Value{"XsecFit", "A cross-section fitting of a model species."}},
+                          Value{"XsecFit", "A cross-section fitting of a model species."},
+                          Value{"Fax", "A FAX functional-form cross-section of a model species."}},
+  });
+
+  opts.emplace_back(EnumeratedOption{
+      .name = "FaxForm",
+      .desc = R"(A functional form of one abscissa in a FAX cross-section model.
+
+See :doc:`concept.absorption.fax` for the definitions of the forms.
+)",
+      .values_and_desc =
+          {Value{"Polynomial", "A polynomial in the abscissa."},
+           Value{"ShiftedReciprocalLaurent",
+                 "A shifted reciprocal Laurent form, positive for all abscissae."},
+           Value{"Rational", "A rational function of the abscissa."},
+           Value{"Null", "An identically zero form with no coefficients."}},
+  });
+
+  opts.emplace_back(EnumeratedOption{
+      .name = "FaxCombination",
+      .desc = R"(How the pressure and temperature factors of a FAX model are combined.
+
+See :doc:`concept.absorption.fax` for the definitions of the combinations.
+)",
+      .values_and_desc =
+          {Value{"Log", "The cross-section is the reference value times exp(P + T)."},
+           Value{"Product", "The cross-section is the reference value times P times T."}},
+  });
+
+  opts.emplace_back(EnumeratedOption{
+      .name            = "FaxTemperatureVariable",
+      .desc            = "The temperature abscissa of a FAX cross-section model.\n",
+      .values_and_desc = {Value{"dT", "The temperature difference to the reference temperature."},
+                          Value{"T_ratio", "The temperature ratio to the reference temperature."}},
   });
 
   opts.emplace_back(EnumeratedOption{

@@ -541,8 +541,55 @@ in *abs_species*.
       .gin_desc  = {R"--(Basepath to the files)--", R"--(Ignore missing files (0: no, 1: yes))--"},
   };
 
-  wsm_data["abs_cia_dataReadFromCIA"] = {
-      .desc =
+  wsm_data["abs_fax_dataReadSpeciesSplitCatalog"] = {
+      .desc = R"--(Reads FAX cross-section coefficients
+
+Reads the coefficient files for FAX species defined in *abs_species*.
+Each species is read from ``<basename><SPECIES>-FAX.xml``.
+
+.. tip::
+    A common and perhaps more convenient alternative to this method
+    is *ReadCatalogData*.
+
+    If you have downloaded the ARTS catalog data - ``arts-cat-data`` -
+    and set the environment variable ``ARTS_DATA_PATH`` to point to the
+    location of this data, you can use that method to automagically read
+    the data more easily than calling this method directly.
+)--",
+      .author    = {"Patrick Eriksson"},
+      .out       = {"abs_fax_data"},
+      .in        = {"abs_species"},
+      .gin       = {"basename", "ignore_missing"},
+      .gin_type  = {"String", "Index"},
+      .gin_value = {String{}, Index{0}},
+      .gin_desc  = {R"--(Basepath to the files)--", R"--(Ignore missing files (0: no, 1: yes))--"},
+  };
+
+  wsm_data["abs_fax_dataInit"] = {
+      .desc   = R"--(Initialize an empty FAX data map.
+)--",
+      .author = {"Patrick Eriksson"},
+      .out    = {"abs_fax_data"},
+  };
+
+  wsm_data["abs_fax_dataSaveSplit"] = {
+      .desc = R"--(Save FAX coefficients as one file per species.
+
+Writes ``<dir>/<SPECIES>-FAX.xml`` for every species in *abs_fax_data*,
+the same layout that *ReadCatalogData* reads from a ``fax/`` catalog
+sub-directory.
+
+The directory is created if it does not exist.
+)--",
+      .author = {"Patrick Eriksson"},
+      .in     = {"abs_fax_data"},
+      .gin    = {"dir"},
+      .gin_type = {"String"},
+      .gin_value = {String{}},
+      .gin_desc  = {R"--(Directory to write the files to)--"},
+  };
+
+  wsm_data["abs_cia_dataReadFromCIA"] = {      .desc =
           R"--(Read data from a CIA data file for all CIA molecules defined
 in *abs_species*.
 
@@ -1709,6 +1756,27 @@ interpolates it onto the current *freq_grid*.
       .author    = {"Oliver Lemke"},
       .out       = {"spectral_propmat"},
       .in        = {"spectral_propmat", "select_species", "jac_targets", "freq_grid", "atm_point", "abs_xfit_data"},
+      .gin       = {"force_p", "force_t"},
+      .gin_type  = {"Numeric", "Numeric"},
+      .gin_value = {Numeric{-1}, Numeric{-1}},
+      .gin_desc  = {R"--(Positive value forces constant pressure [Pa].)--",
+                    R"--(Positive value forces constant temperature [K].)--"},
+  };
+
+  wsm_data["spectral_propmatAddFax"] = {
+      .desc =
+          R"--(Calculate absorption cross sections per tag group for FAX species.
+
+This evaluates the functional-form cross-sections in *abs_fax_data* at the
+current atmospheric point and interpolates them onto the current *freq_grid*.
+
+The model is analytic in pressure and temperature, so unlike
+*spectral_propmatAddXsecFit* it does not interpolate its coefficients; only the
+frequency grid is interpolated.
+)--",
+      .author    = {"Patrick Eriksson"},
+      .out       = {"spectral_propmat"},
+      .in        = {"spectral_propmat", "select_species", "jac_targets", "freq_grid", "atm_point", "abs_fax_data"},
       .gin       = {"force_p", "force_t"},
       .gin_type  = {"Numeric", "Numeric"},
       .gin_value = {Numeric{-1}, Numeric{-1}},
@@ -4574,10 +4642,11 @@ Wraps:
 - *abs_bandsReadSpeciesSplitCatalog* with "lines/" added to ``basename``
 - *abs_cia_dataReadSpeciesSplitCatalog* with "cia/" added to ``basename``
 - *abs_xfit_dataReadSpeciesSplitCatalog* with "xsec/" added to ``basename``
+- *abs_fax_dataReadSpeciesSplitCatalog* with "fax/" added to ``basename``
 - *abs_predef_dataReadSpeciesSplitCatalog* with "predef/" added to ``basename`` and ``name_missing`` = 1
 )--",
       .author    = {"Richard Larsson"},
-      .out       = {"abs_predef_data", "abs_xfit_data", "abs_cia_data", "abs_bands"},
+      .out       = {"abs_predef_data", "abs_xfit_data", "abs_fax_data", "abs_cia_data", "abs_bands"},
       .in        = {"abs_species"},
       .gin       = {"basename", "ignore_missing"},
       .gin_type  = {"String", "Index"},
@@ -7769,6 +7838,7 @@ source derivatives, without modifying global catalogue state.
                          "spectral_propmatAddLines",
                          "spectral_propmatAddFaraday",
                          "spectral_propmatAddXsecFit",
+                         "spectral_propmatAddFax",
                          "spectral_propmatAddPredefined",
                          "spectral_propmatAddLookup"}) {
       try {
@@ -7804,6 +7874,7 @@ The following methods are considered for addition to the agenda:
 - *spectral_propmatAddLines*
 - *spectral_propmatAddFaraday*
 - *spectral_propmatAddXsecFit*
+- *spectral_propmatAddFax*
 - *spectral_propmatAddPredefined*
 
 If ``use_abs_lookup_data`` evaluates to true, lookup table

@@ -125,8 +125,25 @@ See also :doc:`concept.absorption.xsec` for more information on these calculatio
       .type = "XsecRecords",
   };
 
-  wsv_data["abs_ecs_data"] = {
-      .desc          = R"--(Error-corrected sudden data
+  wsv_data["abs_fax_data"] = {
+      .desc =
+          R"--(FAX functional-form coefficients for cross-section species.
+
+Each species maps to a *FaxRecord* holding, at every frequency of a fixed grid,
+the coefficients of a closed-form function of pressure and temperature.
+The cross-section is the reference cross-section times a pressure factor and a
+temperature factor, the latter two being functions of the pressure and
+temperature abscissae.
+
+Storage and evaluation are similar to *abs_xfit_data*, but the model is
+analytic in pressure and temperature rather than interpolated in them.
+
+See :doc:`concept.absorption.fax` for more information on these calculations.
+)--",
+      .type = "FaxRecords",
+  };
+
+  wsv_data["abs_ecs_data"] = {      .desc          = R"--(Error-corrected sudden data
 
 Dimensions: [num Isotopologues] [num Species]
 

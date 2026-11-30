@@ -28,6 +28,7 @@ void py_jac(py::module_& m);
 void py_agenda(py::module_& m);
 void py_global(py::module_& m);
 void py_xsec(py::module_& m);
+void py_fax(py::module_& m);
 void py_constants(py::module_& m);
 void py_conversions(py::module_& m);
 void py_star(py::module_& m);
@@ -112,6 +113,7 @@ NB_MODULE(arts, m) try {
   py_psd(m);
   py_jac(m);
   py_xsec(m);
+  py_fax(m);
   py_predefined(m);
   py_star(m);
   py_file(m);

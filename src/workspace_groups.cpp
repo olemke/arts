@@ -1219,6 +1219,22 @@ transfer do not use them.  Set it to true when writing a non-LTE source.
 )--",
   };
 
+  wsg_data["FaxRecord"] = {
+      .file = "fax.h",
+      .desc = R"--(A FAX cross-section model of one species.
+
+The model holds, at every frequency of a fixed grid, the coefficients of a
+closed-form function of pressure and temperature.  See
+:doc:`concept.absorption.fax` for the equations.
+)--",
+  };
+
+  wsg_data["FaxRecords"] = {
+      .file     = "fax.h",
+      .desc     = "A map from *SpeciesEnum* to *FaxRecord*.\n",
+      .map_type = true,
+  };
+
   wsg_data["CIARecords"] = {
       .file = "cia.h",
       .desc = R"--(A map from *SpeciesEnumPair* to *CIARecord*
