@@ -52,8 +52,12 @@ def reference_xsec(rec, pressure, temperature, vmr):
             x_p = np.clip(x_p, *rec.x_p_range)
         if np.all(np.isfinite(rec.x_t_range)):
             x_t = np.clip(x_t, *rec.x_t_range)
-        p_scale = np.maximum(evaluate_form(rec.pressure_form, x_p, rec.pressure_coefficients), 0.0)
-        t_scale = np.maximum(evaluate_form(rec.temperature_form, x_t, rec.temperature_coefficients), 0.0)
+        p_scale = np.maximum(
+            evaluate_form(rec.pressure_form, x_p, rec.pressure_coefficients), 0.0
+        )
+        t_scale = np.maximum(
+            evaluate_form(rec.temperature_form, x_t, rec.temperature_coefficients), 0.0
+        )
         xsec = rec.xsec0 * p_scale * t_scale
 
     return np.clip(np.nan_to_num(xsec, nan=0.0, posinf=0.0, neginf=0.0), 0.0, 1.0e10)
@@ -99,7 +103,9 @@ def test_evaluation_matches_numpy():
         expected = np.array(
             [reference_xsec(rec, pressure[i], temperature[i], vmr[i]) for i in range(n)]
         )
-        got = np.array([rec.xsec(pressure[i], temperature[i], vmr[i]) for i in range(n)])
+        got = np.array(
+            [rec.xsec(pressure[i], temperature[i], vmr[i]) for i in range(n)]
+        )
         assert got.shape == expected.shape
         np.testing.assert_allclose(got, expected, rtol=1e-12, atol=0.0)
 
@@ -136,7 +142,9 @@ def test_xml_round_trip_and_catalog():
             temperature = np.array([180.0, 240.0, 300.0])
             np.testing.assert_array_equal(read.xsec0, rec.xsec0)
             for p, t in zip(pressure, temperature):
-                np.testing.assert_allclose(read.xsec(p, t, 1e-3), rec.xsec(p, t, 1e-3), rtol=0.0, atol=0.0)
+                np.testing.assert_allclose(
+                    read.xsec(p, t, 1e-3), rec.xsec(p, t, 1e-3), rtol=0.0, atol=0.0
+                )
 
 
 def test_spectral_propmat():
@@ -230,7 +238,9 @@ def test_train_against_lines():
         rec = ws2.abs_fax_data["O3"]
 
     # The model reproduces the reference state exactly
-    np.testing.assert_allclose(rec.xsec(1e4, 240.0, 1e-9), np.asarray(rec.xsec0), rtol=1e-12, atol=0.0)
+    np.testing.assert_allclose(
+        rec.xsec(1e4, 240.0, 1e-9), np.asarray(rec.xsec0), rtol=1e-12, atol=0.0
+    )
 
     atm = pyarts.arts.AtmPoint()
     atm.temperature = 230.0
