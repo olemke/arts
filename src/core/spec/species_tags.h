@@ -53,7 +53,7 @@ using ArrayOfArrayOfSpeciesTag = Array<ArrayOfSpeciesTag>;
 
 //! Struct to test of an ArrayOfArrayOfSpeciesTag contains a Speciestagtype
 struct SpeciesTagTypeStatus {
-  bool Plain{false}, Predefined{false}, Cia{false}, XsecFit{false}, FreeElectrons{false};
+  bool Plain{false}, Predefined{false}, Cia{false}, XsecFit{false}, Fax{false}, FreeElectrons{false};
   SpeciesTagTypeStatus(const ArrayOfSpeciesTag& abs_species);
 };
 
@@ -93,6 +93,7 @@ template <> struct std::formatter<SpeciesTag> {
       case SpeciesTagType::Predefined: tags.format(ctx, "-"sv, v.Isotopologue().isotname); break;
       case SpeciesTagType::Cia:        tags.format(ctx, "-CIA-"sv, v.cia_2nd_species); break;
       case SpeciesTagType::XsecFit:    tags.format(ctx, "-XFIT"sv); break;
+      case SpeciesTagType::Fax:        tags.format(ctx, "-FAX"sv); break;
     }
 
     tags.format(ctx, quote);

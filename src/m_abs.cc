@@ -197,6 +197,7 @@ void spectral_propmat_agendaAuto(const Workspace& ws,
   const bool has_abs_bands       = ws.contains("abs_bands");
   const bool has_abs_cia_data    = ws.contains("abs_cia_data");
   const bool has_abs_xfit_data   = ws.contains("abs_xfit_data");
+  const bool has_abs_fax_data    = ws.contains("abs_fax_data");
   const bool has_abs_predef_data = ws.contains("abs_predef_data");
 
   const SpeciesTagTypeStatus any_species(has_abs_species ? ws.get<ArrayOfSpeciesTag>("abs_species")
@@ -221,6 +222,11 @@ void spectral_propmat_agendaAuto(const Workspace& ws,
   //spectral_propmatAddHitranXsec
   if (any_species.XsecFit or has_abs_xfit_data) {
     agenda.add("spectral_propmatAddXsecFit", SetWsv{"force_p", force_p}, SetWsv{"force_t", force_t});
+  }
+
+  //spectral_propmatAddFax
+  if (any_species.Fax or has_abs_fax_data) {
+    agenda.add("spectral_propmatAddFax", SetWsv{"force_p", force_p}, SetWsv{"force_t", force_t});
   }
 
   //spectral_propmatAddCIA

@@ -3,6 +3,7 @@
 
 void ReadCatalogData(PredefinedModelData&     abs_predef_data,
                      XsecRecords&             abs_xfit_data,
+                     FaxRecords&               abs_fax_data,
                      CIARecords&              abs_cia_data,
                      AbsorptionBands&         abs_bands,
                      const ArrayOfSpeciesTag& abs_species,
@@ -15,6 +16,8 @@ void ReadCatalogData(PredefinedModelData&     abs_predef_data,
   abs_cia_dataReadSpeciesSplitCatalog(abs_cia_data, abs_species, basename + "cia/", ignore_missing);
 
   abs_xfit_dataReadSpeciesSplitCatalog(abs_xfit_data, abs_species, basename + "xsec/", ignore_missing);
+
+  abs_fax_dataReadSpeciesSplitCatalog(abs_fax_data, abs_species, basename + "fax/", ignore_missing);
 
   abs_predef_dataReadSpeciesSplitCatalog(abs_predef_data, abs_species, basename + "predef/", 1, ignore_missing);
 }

@@ -10,6 +10,8 @@ add_subdirectory(coretypes)
 
 add_subdirectory(disort-cpp)
 
+add_subdirectory(fax)
+
 add_subdirectory(functional)
 add_subdirectory(fwd)
 
@@ -72,6 +74,7 @@ target_link_libraries(artscore INTERFACE
   coretypes
   disort-cpp
   vdisort-cpp
+  fax
   fwd
   jacobian
   lbl
