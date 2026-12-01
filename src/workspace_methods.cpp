@@ -606,8 +606,7 @@ in log pressure from ``temperature_envelope``, whose rows are
 Each species tag group builds the reference like it would build its
 absorption: plain tags add the line absorption of their isotopologue,
 predefined tags add their predefined model, and CIA tags add the binary
-absorption of their pair.  A by-line cutoff at ``line_cutoff`` is applied to
-the line absorption.
+absorption of their pair.  The line absorption uses the cutoff of the bands.
 
 The defaults are the "atmospheric_nolog" configuration of the Python FAX
 reference implementation: a ``ShiftedReciprocalLaurent`` pressure form, a
@@ -618,10 +617,6 @@ The cross-section below which a frequency is not worth fitting is derived from
 the species' representative column amount when ``xsec_floor`` is negative.
 The same holds for ``ref_vmr`` and ``self_scaling``, which fall back to the
 per-species values when negative.
-
-If ``basename`` is not empty, the trained models are written to
-``<basename>/fax/<SPECIES>-FAX.xml``, which is where *ReadCatalogData* reads
-FAX data from.
 
 The reference calculation and the per-frequency fits are threaded.  As the fit
 is nonlinear, the coefficients may differ in their last digits between runs
@@ -645,11 +640,9 @@ with a different number of threads.
               "temperature_form",
               "combination",
               "temperature_variable",
-              "line_cutoff",
               "max_iter",
               "frequency_chunk",
-              "memory_budget",
-              "basename"},
+              "memory_budget"},
       .gin_type = {"SpeciesEnum",
                    "Vector2",
                    "Index",
@@ -665,11 +658,9 @@ with a different number of threads.
                    "String",
                    "String",
                    "String",
-                   "Numeric",
                    "Index",
                    "Index",
-                   "Numeric",
-                   "String"},
+                   "Numeric"},
       .gin_value = {SpeciesEnum::Bath,
                     Vector2{0.01, 1.1e5},
                     Index{2000},
@@ -685,11 +676,9 @@ with a different number of threads.
                     String{"Rational"},
                     String{"Product"},
                     String{"dT"},
-                    Numeric{750e9},
                     Index{4},
                     Index{2000},
-                    Numeric{1.0e9},
-                    String{}},
+                    Numeric{1.0e9}},
       .gin_desc = {R"--(Species to train, Bath means all in *abs_species*)--",
                    R"--(The sampled pressure range)--",
                    R"--(The number of sampled (pressure, temperature) cases)--",
@@ -705,11 +694,9 @@ with a different number of threads.
                    R"--(The temperature functional form, see *FaxForm*)--",
                    R"--(How the two factors combine, see *FaxCombination*)--",
                    R"--(The temperature abscissa, see *FaxTemperatureVariable*)--",
-                   R"--(By-line cutoff frequency for the line-by-line reference, non-positive disables it)--",
                    R"--(The number of alternating least-squares iterations)--",
                    R"--(The number of frequencies fitted at a time)--",
-                   R"--(The working memory budget of one frequency chunk)--",
-                   R"--(Catalog to write the trained models to, empty writes nothing)--"},
+                   R"--(The working memory budget of one frequency chunk)--"},
   };
 
   wsm_data["abs_cia_dataReadFromCIA"] = {      .desc =

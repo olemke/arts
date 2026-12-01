@@ -130,22 +130,20 @@ struct ReferenceTag {
  * absorption of their pair multiplied by the number density of the collision
  * partner.  This mirrors computing the cross-section per tag and summing the
  * results, so a species tagged both as lines and as a predefined model is not
- * double counted.  Bands are copied and get their by-line cutoff here, once,
- * rather than for every reference case.
+ * double counted.  The bands are collected here, once, rather than for every
+ * reference case.
  *
  * @param[in] abs_species The species tags
  * @param[in] species The species the cross-section is per molecule of
  * @param[in] abs_bands The line-by-line bands
  * @param[in] abs_predef_data The predefined model data
  * @param[in] abs_cia_data The collision-induced absorption data
- * @param[in] line_cutoff Apply a by-line cutoff at this frequency [Hz], <= 0 disables
  */
 [[nodiscard]] std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_species,
                                                           const SpeciesEnum&         species,
                                                           const AbsorptionBands&     abs_bands,
                                                           const PredefinedModelData& abs_predef_data,
-                                                          const CIARecords&          abs_cia_data,
-                                                          Numeric                    line_cutoff);
+                                                          const CIARecords&          abs_cia_data);
 
 /*! Compute reference cross-sections at one atmospheric point.
  *

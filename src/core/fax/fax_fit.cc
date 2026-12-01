@@ -332,8 +332,8 @@ FaxRecord fit_species(const SpeciesEnum&     species,
 
   const Numeric xsec_floor = config.xsec_floor > 0.0 ? config.xsec_floor : xsec_relevance_floor(species);
 
-  const std::vector<ReferenceTag> prepared = prepare_reference(
-      inputs.abs_species, species, inputs.abs_bands, inputs.abs_predef_data, inputs.abs_cia_data, config.line_cutoff);
+  const std::vector<ReferenceTag> prepared =
+      prepare_reference(inputs.abs_species, species, inputs.abs_bands, inputs.abs_predef_data, inputs.abs_cia_data);
   if (prepared.empty()) arts::user_error("No absorption tags for species {}", species);
 
   const ArrayOfAtmPoint atm_profile = sample_reference_atmospheres(species, config);

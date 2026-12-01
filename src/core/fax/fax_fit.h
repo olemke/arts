@@ -63,9 +63,6 @@ struct TrainingConfig {
   //! The seed of the sampling
   Index random_seed{42};
 
-  //! Apply a by-line cutoff at this frequency [Hz], <= 0 disables
-  Numeric line_cutoff{750e9};
-
   //! The number of alternating least-squares iterations
   Index max_iter{4};
 
