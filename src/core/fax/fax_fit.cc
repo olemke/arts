@@ -220,8 +220,7 @@ void fit_chunk(FaxRecord&            rec,
 ArrayOfSpeciesTag species_tags(const ArrayOfSpeciesTag& abs_species, const SpeciesEnum& species) {
   ArrayOfSpeciesTag out;
   for (const auto& tag : abs_species) {
-    if (tag.Spec() == species and tag.Type() != SpeciesTagType::Fax and tag.Type() != SpeciesTagType::XsecFit)
-      out.push_back(tag);
+    if (tag.Spec() == species and tag.Type() == SpeciesTagType::Plain) out.push_back(tag);
   }
   return out;
 }
@@ -314,10 +313,12 @@ ArrayOfAtmPoint sample_reference_atmospheres(const SpeciesEnum& species, const T
   return atm_profile;
 }
 
-FaxRecord fit_species(const SpeciesEnum&     species,
-                      const AscendingGrid&   freq_grid,
-                      const ReferenceInputs& inputs,
-                      const TrainingConfig&  config) {
+FaxRecord fit_species(const SpeciesEnum&       species,
+                      const AscendingGrid&     freq_grid,
+                      const ArrayOfSpeciesTag& abs_species,
+                      const AbsorptionBands&   abs_bands,
+                      const LinemixingEcsData& abs_ecs_data,
+                      const TrainingConfig&    config) {
   FaxRecord rec;
   rec.pressure_form        = config.pressure_form;
   rec.temperature_form     = config.temperature_form;
@@ -332,8 +333,7 @@ FaxRecord fit_species(const SpeciesEnum&     species,
 
   const Numeric xsec_floor = config.xsec_floor > 0.0 ? config.xsec_floor : xsec_relevance_floor(species);
 
-  const std::vector<ReferenceTag> prepared =
-      prepare_reference(inputs.abs_species, species, inputs.abs_bands, inputs.abs_predef_data, inputs.abs_cia_data);
+  const std::vector<ReferenceTag> prepared = prepare_reference(abs_species, species, abs_bands);
   if (prepared.empty()) arts::user_error("No absorption tags for species {}", species);
 
   const ArrayOfAtmPoint atm_profile = sample_reference_atmospheres(species, config);
@@ -384,14 +384,7 @@ FaxRecord fit_species(const SpeciesEnum&     species,
     for (Index i = 0; i < n_cases; i++) {
       try {
         Vector xsec(nc);
-        reference_xsec(xsec,
-                       species,
-                       prepared,
-                       f_chunk,
-                       inputs.abs_ecs_data,
-                       inputs.abs_predef_data,
-                       inputs.abs_cia_data,
-                       atm_profile[i]);
+        reference_xsec(xsec, species, prepared, f_chunk, abs_ecs_data, atm_profile[i]);
         for (Index j = 0; j < nc; j++) reference[i, j] = xsec[j];
       } catch (std::exception& e) {
 #pragma omp critical

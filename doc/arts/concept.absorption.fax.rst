@@ -101,10 +101,9 @@ then refines them jointly, so that a factor that runs through zero or that puts
 a pole in range can be rejected.  Frequencies whose cross-section cannot carry
 optical depth anywhere in a column are set to zero rather than fitted.
 
-The reference is built per species tag group, so plain tags contribute the line
-absorption of their isotopologue, predefined tags contribute their predefined
-model, and CIA tags contribute the binary absorption of their pair.  The line
-absorption uses the cutoff of the bands.
+The reference is built from the species' line-by-line tags only, i.e. tags
+without the ``-CIA``, ``-XFIT``, or ``-FAX`` suffix and not a predefined model.
+The line absorption uses the cutoff of the bands.
 
 The trained model can be written into a catalog with *abs_fax_dataSaveSplit*.
 

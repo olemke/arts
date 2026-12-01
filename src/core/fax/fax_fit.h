@@ -6,7 +6,6 @@
 #include <enumsFaxTemperatureVariable.h>
 #include <lbl.h>
 #include <matpack.h>
-#include <predef_data.h>
 #include <species.h>
 #include <species_tags.h>
 
@@ -73,15 +72,6 @@ struct TrainingConfig {
   Numeric memory_budget{1.0e9};
 };
 
-/** The absorption data a FAX reference is computed from. */
-struct ReferenceInputs {
-  const ArrayOfSpeciesTag&   abs_species;
-  const AbsorptionBands&     abs_bands;
-  const LinemixingEcsData&   abs_ecs_data;
-  const PredefinedModelData& abs_predef_data;
-  const CIARecords&          abs_cia_data;
-};
-
 /** The species tags in a group that build the reference of one species. */
 [[nodiscard]] ArrayOfSpeciesTag species_tags(const ArrayOfSpeciesTag& abs_species, const SpeciesEnum& species);
 
@@ -89,8 +79,10 @@ struct ReferenceInputs {
 [[nodiscard]] ArrayOfAtmPoint sample_reference_atmospheres(const SpeciesEnum& species, const TrainingConfig& config);
 
 /** Fit a FAX model for one species. */
-[[nodiscard]] FaxRecord fit_species(const SpeciesEnum&     species,
-                                    const AscendingGrid&   freq_grid,
-                                    const ReferenceInputs& inputs,
-                                    const TrainingConfig&  config);
+[[nodiscard]] FaxRecord fit_species(const SpeciesEnum&       species,
+                                    const AscendingGrid&     freq_grid,
+                                    const ArrayOfSpeciesTag& abs_species,
+                                    const AbsorptionBands&   abs_bands,
+                                    const LinemixingEcsData& abs_ecs_data,
+                                    const TrainingConfig&    config);
 }  // namespace fax
