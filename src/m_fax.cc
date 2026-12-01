@@ -96,8 +96,6 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
                        const AscendingGrid&       freq_grid,
                        const AbsorptionBands&     abs_bands,
                        const LinemixingEcsData&   abs_ecs_data,
-                       const PredefinedModelData& abs_predef_data,
-                       const CIARecords&          abs_cia_data,
                        const SpeciesEnum&         species,
                        const Vector2&             pressure_range,
                        const Index&               n_samples,
@@ -146,8 +144,7 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
   std::set<SpeciesEnum> unique_species;
   if (species == SpeciesEnum::Bath) {
     for (const auto& tag : abs_species) {
-      if (tag.Type() != SpeciesTagType::Fax and tag.Type() != SpeciesTagType::XsecFit)
-        unique_species.insert(tag.Spec());
+      if (tag.Type() == SpeciesTagType::Plain) unique_species.insert(tag.Spec());
     }
   } else {
     unique_species.insert(species);
@@ -155,13 +152,11 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
 
   if (unique_species.empty()) arts::user_error("No species to train FAX models for");
 
-  const fax::ReferenceInputs inputs{abs_species, abs_bands, abs_ecs_data, abs_predef_data, abs_cia_data};
-
   for (const auto& spec : unique_species) {
     if (fax::species_tags(abs_species, spec).empty())
       arts::user_error("No absorption tags to build a reference for species {}", spec);
 
-    abs_fax_data[spec] = fax::fit_species(spec, freq_grid, inputs, config);
+    abs_fax_data[spec] = fax::fit_species(spec, freq_grid, abs_species, abs_bands, abs_ecs_data, config);
   }
 }
 ARTS_METHOD_ERROR_CATCH

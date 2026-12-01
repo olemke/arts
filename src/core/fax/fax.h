@@ -1,13 +1,11 @@
 #pragma once
 
 #include <atm.h>
-#include <cia.h>
 #include <enumsFaxCombination.h>
 #include <enumsFaxForm.h>
 #include <enumsFaxTemperatureVariable.h>
 #include <lbl.h>
 #include <matpack.h>
-#include <predef_data.h>
 #include <species.h>
 #include <species_tags.h>
 #include <xml.h>
@@ -111,39 +109,22 @@ namespace fax {
 
 //! One contributor to a reference cross-section, prepared once per species
 struct ReferenceTag {
-  enum class Type { Lines, Predefined, Cia } type{Type::Lines};
-
-  //! The line absorption of the tag, empty unless the tag is a line tag
+  //! The line absorption of the tag
   AbsorptionBands bands{};
-
-  //! The predefined model isotopologue of the tag
-  SpeciesIsotope isot{};
-
-  //! The collision-induced pair of the tag
-  SpeciesEnumPair pair{};
 };
 
 /*! Prepare the contributors of a species' reference cross-section.
  *
- * Plain tags contribute the line absorption of their isotopologue, predefined
- * tags contribute their predefined model, and CIA tags contribute the binary
- * absorption of their pair multiplied by the number density of the collision
- * partner.  This mirrors computing the cross-section per tag and summing the
- * results, so a species tagged both as lines and as a predefined model is not
- * double counted.  The bands are collected here, once, rather than for every
- * reference case.
+ * Only plain tags contribute, with the line absorption of their isotopologue.
+ * The bands are collected here, once, rather than for every reference case.
  *
  * @param[in] abs_species The species tags
  * @param[in] species The species the cross-section is per molecule of
  * @param[in] abs_bands The line-by-line bands
- * @param[in] abs_predef_data The predefined model data
- * @param[in] abs_cia_data The collision-induced absorption data
  */
-[[nodiscard]] std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_species,
-                                                          const SpeciesEnum&         species,
-                                                          const AbsorptionBands&     abs_bands,
-                                                          const PredefinedModelData& abs_predef_data,
-                                                          const CIARecords&          abs_cia_data);
+[[nodiscard]] std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag& abs_species,
+                                                          const SpeciesEnum&       species,
+                                                          const AbsorptionBands&   abs_bands);
 
 /*! Compute reference cross-sections at one atmospheric point.
  *
@@ -152,8 +133,6 @@ struct ReferenceTag {
  * @param[in] tags The prepared contributors, see *prepare_reference*
  * @param[in] f_grid The frequency grid
  * @param[in] abs_ecs_data The error-corrected sudden data
- * @param[in] abs_predef_data The predefined model data
- * @param[in] abs_cia_data The collision-induced absorption data
  * @param[in] atm_point The atmospheric point
  */
 void reference_xsec(VectorView                       xsec,
@@ -161,8 +140,6 @@ void reference_xsec(VectorView                       xsec,
                     const std::vector<ReferenceTag>& tags,
                     const AscendingGrid&             f_grid,
                     const LinemixingEcsData&         abs_ecs_data,
-                    const PredefinedModelData&       abs_predef_data,
-                    const CIARecords&                abs_cia_data,
                     const AtmPoint&                  atm_point);
 
 //! Typical atmospheric volume mixing ratios of the background species of a reference atmosphere

@@ -603,10 +603,9 @@ uniform in pressure.  The temperature range at each pressure is interpolated
 in log pressure from ``temperature_envelope``, whose rows are
 ``(pressure, T_min, T_max)``.
 
-Each species tag group builds the reference like it would build its
-absorption: plain tags add the line absorption of their isotopologue,
-predefined tags add their predefined model, and CIA tags add the binary
-absorption of their pair.  The line absorption uses the cutoff of the bands.
+The reference is built from the species' line-by-line tags only, i.e. tags
+without the ``-CIA``, ``-XFIT``, or ``-FAX`` suffix and not a predefined model.
+The line absorption uses the cutoff of the bands.
 
 The defaults are the "atmospheric_nolog" configuration of the Python FAX
 reference implementation: a ``ShiftedReciprocalLaurent`` pressure form, a
@@ -624,7 +623,7 @@ with a different number of threads.
 )--",
       .author = {"Oliver Lemke", "Ravikiran Hegde"},
       .out    = {"abs_fax_data"},
-      .in = {"abs_fax_data", "abs_species", "freq_grid", "abs_bands", "abs_ecs_data", "abs_predef_data", "abs_cia_data"},
+      .in = {"abs_fax_data", "abs_species", "freq_grid", "abs_bands", "abs_ecs_data"},
       .gin = {"species",
               "pressure_range",
               "n_samples",
