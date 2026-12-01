@@ -103,11 +103,10 @@ optical depth anywhere in a column are set to zero rather than fitted.
 
 The reference is built per species tag group, so plain tags contribute the line
 absorption of their isotopologue, predefined tags contribute their predefined
-model, and CIA tags contribute the binary absorption of their pair.  A by-line
-cutoff is applied to the line absorption.
+model, and CIA tags contribute the binary absorption of their pair.  The line
+absorption uses the cutoff of the bands.
 
-The trained model can be written straight into a catalog with the ``basename``
-argument, or with *abs_fax_dataSaveSplit*.
+The trained model can be written into a catalog with *abs_fax_dataSaveSplit*.
 
 Using the Model
 ***************

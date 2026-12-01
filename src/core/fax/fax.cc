@@ -321,8 +321,7 @@ std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_speci
                                             const SpeciesEnum&         species,
                                             const AbsorptionBands&     abs_bands,
                                             const PredefinedModelData& abs_predef_data,
-                                            const CIARecords&          abs_cia_data,
-                                            Numeric                    line_cutoff) {
+                                            const CIARecords&          abs_cia_data) {
   std::vector<ReferenceTag> tags;
 
   for (const auto& tag : abs_species) {
@@ -337,14 +336,7 @@ std::vector<ReferenceTag> prepare_reference(const ArrayOfSpeciesTag&   abs_speci
         out.type = ReferenceTag::Type::Lines;
 
         for (const auto& [key, band] : abs_bands) {
-          if (all ? key.isot.spec == species : key.isot == isot) {
-            AbsorptionBand copy = band;
-            if (line_cutoff > 0.0) {
-              copy.cutoff.type  = LineByLineCutoffType::ByLine;
-              copy.cutoff.value = line_cutoff;
-            }
-            out.bands.emplace(key, std::move(copy));
-          }
+          if (all ? key.isot.spec == species : key.isot == isot) { out.bands.emplace(key, band); }
         }
 
         if (not out.bands.empty()) tags.push_back(std::move(out));

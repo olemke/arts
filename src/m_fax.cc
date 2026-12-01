@@ -113,11 +113,9 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
                        const String&              temperature_form,
                        const String&              combination,
                        const String&              temperature_variable,
-                       const Numeric&             line_cutoff,
                        const Index&               max_iter,
                        const Index&               frequency_chunk,
-                       const Numeric&             memory_budget,
-                       const String&              basename) try {
+                       const Numeric&             memory_budget) try {
   ARTS_TIME_REPORT
 
   if (freq_grid.empty()) arts::user_error("The frequency grid is empty");
@@ -138,7 +136,6 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
   config.temperature_envelope =
       temperature_envelope.nrows() > 0 ? temperature_envelope : fax::default_temperature_envelope();
   config.random_seed     = random_seed;
-  config.line_cutoff     = line_cutoff;
   config.max_iter        = max_iter;
   config.frequency_chunk = frequency_chunk;
   config.memory_budget   = memory_budget;
@@ -165,13 +162,6 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
       arts::user_error("No absorption tags to build a reference for species {}", spec);
 
     abs_fax_data[spec] = fax::fit_species(spec, freq_grid, inputs, config);
-  }
-
-  if (not basename.empty()) {
-    String dir = basename;
-    if (dir.back() != '/') dir += '/';
-    dir += "fax/";
-    abs_fax_dataSaveSplit(abs_fax_data, dir);
   }
 }
 ARTS_METHOD_ERROR_CATCH

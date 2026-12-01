@@ -226,10 +226,9 @@ def test_train_against_lines():
             species="O3",
             n_samples=120,
             max_iter=2,
-            line_cutoff=-1.0,
             random_seed=5,
-            basename=tmp,
         )
+        ws.abs_fax_dataSaveSplit(dir=str(Path(tmp) / "fax"))
         assert (Path(tmp) / "fax" / "O3-FAX.xml").exists()
 
         ws2 = pyarts.Workspace()
@@ -272,9 +271,7 @@ def test_train_log_combination():
         combination="Log",
         n_samples=120,
         max_iter=2,
-        line_cutoff=-1.0,
         random_seed=3,
-        basename="",
     )
 
     rec = ws.abs_fax_data["O3"]

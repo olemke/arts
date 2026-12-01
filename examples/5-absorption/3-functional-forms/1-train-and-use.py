@@ -54,7 +54,7 @@ shifted reciprocal Laurent pressure form times a rational temperature form,
 is used.  The reference state is 1e4 Pa and 240 K.
 """
 t_train = time.perf_counter()
-ws.abs_fax_dataTrain(species="H2O", line_cutoff=0)
+ws.abs_fax_dataTrain(species="H2O")
 t_train = time.perf_counter() - t_train
 
 """
