@@ -1874,7 +1874,7 @@ The model is analytic in pressure and temperature, so unlike
 frequency grid is interpolated.
 
 FAX models replace the line-by-line absorption of their species.  Use
-*spectral_propmat_agendaAuto* with ``use_abs_fax_data`` to select this method
+*spectral_propmat_agendaAuto* with ``lbl_method="FAX"`` to select this method
 instead of *spectral_propmatAddLines*.
 )--",
       .author    = {"Oliver Lemke", "Ravikiran Hegde"},
@@ -7929,12 +7929,10 @@ source derivatives, without modifying global catalogue state.
           arts::format("Method name collision: \"{}\" already exists in the workspace methods", meta));
     }
 
-    std::vector<std::string> gin{"use_abs_lookup_data", "use_abs_fax_data"};
-    std::vector<std::string> gin_type{"Index", "Index"};
-    std::vector<std::string> gin_desc{
-        "Whether or not to use the lookup table instead of pure line-by-line calculations",
-        "Whether or not to use FAX data instead of pure line-by-line or lookup-table calculations"};
-    std::vector<std::optional<Wsv>> gin_value{Index{0}, Index{0}};
+    std::vector<std::string> gin{"lbl_method"};
+    std::vector<std::string> gin_type{"LblMethod"};
+    std::vector<std::string> gin_desc{"Method to use for the spectral-line absorption"};
+    std::vector<std::optional<Wsv>> gin_value{LblMethod::LBL};
 
     for (auto& method : {"spectral_propmatInit",
                          "spectral_propmatAddCIA",
@@ -7980,13 +7978,17 @@ The following methods are considered for addition to the agenda:
 - *spectral_propmatAddFax*
 - *spectral_propmatAddPredefined*
 
-If ``use_abs_lookup_data`` evaluates to true, lookup table
-calculations, via *spectral_propmatAddLookup*, are used instead of *spectral_propmatAddLines*.
+If ``lbl_method`` is ``"LUT"``, lookup table calculations, via
+*spectral_propmatAddLookup*, are used instead of *spectral_propmatAddLines* and
+*spectral_propmatAddFax*.
 
-If ``use_abs_fax_data`` evaluates to true, FAX calculations, via
+If ``lbl_method`` is ``"FAX"``, FAX calculations, via
 *spectral_propmatAddFax*, are used instead of *spectral_propmatAddLines* and
 *spectral_propmatAddLookup*.  All absorbing species must then have a record in
-*abs_fax_data*.  The two flags cannot be set at the same time.
+*abs_fax_data*.
+
+With the default ``"LBL"``, line-by-line calculations, via
+*spectral_propmatAddLines*, are used when *abs_bands* is set.
 
 Note that the signature of this method changes depending on the input methods.  This is important
 because several generic input parameters are used in the methods.  Please see the individual methods

@@ -1067,6 +1067,19 @@ Lastly, the unit option of course just retains the current state [W / m :math:`^
   });
 
   opts.emplace_back(EnumeratedOption{
+      .name = "LblMethod",
+      .desc = R"(How the spectral-line absorption is computed by *spectral_propmat_agendaAuto*.
+
+Only the line absorption is affected; collision-induced, cross-section fit,
+predefined and free-electron absorption are added regardless.
+)",
+      .values_and_desc =
+          {Value{"LBL", "Use line-by-line absorption from *abs_bands*."},
+           Value{"LUT", "Use the lookup table in *abs_lookup_data*."},
+           Value{"FAX", "Use the functional forms in *abs_fax_data*."}},
+  });
+
+  opts.emplace_back(EnumeratedOption{
       .name = "FaxForm",
       .desc = R"(A functional form of one abscissa in a FAX cross-section model.
 

@@ -1233,6 +1233,7 @@ transfer do not use them.  Set it to true when writing a non-LTE source.
 
   add_select_options(wsg_data,
                      {
+                         "LblMethod",
                          "InterpolationExtrapolation",
                          "SpeciesEnum",
                          "TransmittanceOption",

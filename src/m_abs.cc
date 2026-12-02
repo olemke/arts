@@ -11,6 +11,7 @@
 #include <arts_constants.h>
 #include <debug.h>
 #include <enumsAtmKey.h>
+#include <enumsLblMethod.h>
 #include <file.h>
 #include <hitran_species.h>
 #include <jacobian.h>
@@ -178,8 +179,7 @@ void spectral_propmatAddFaraday(SpectralPropmat&            spectral_propmat_,
 
 void spectral_propmat_agendaAuto(const Workspace& ws,
                                  Agenda&          spectral_propmat_agenda,
-                                 const Index&     use_abs_lookup_data,
-                                 const Index&     use_abs_fax_data,
+                                 const LblMethod& lbl_method,
                                  const Numeric&   T_extrapolfac,
                                  const Index&     ignore_errors,
                                  const Index&     no_negative_absorption,
@@ -204,21 +204,16 @@ void spectral_propmat_agendaAuto(const Workspace& ws,
   const SpeciesTagTypeStatus any_species(has_abs_species ? ws.get<ArrayOfSpeciesTag>("abs_species")
                                                          : ArrayOfSpeciesTag{});
 
-  if (use_abs_fax_data and use_abs_lookup_data)
-    arts::user_error(
-        "Cannot use both FAX data and lookup-table data; set only one of use_abs_fax_data and "
-        "use_abs_lookup_data");
-
-  if (use_abs_fax_data and not has_abs_fax_data)
+  if (lbl_method == LblMethod::FAX and not has_abs_fax_data)
     arts::user_error("Cannot use FAX data because abs_fax_data is missing or empty");
 
   // spectral_propmatInit
   agenda.add("spectral_propmatInit");
 
   // spectral_propmatAddFax, spectral_propmatAddLookup, or spectral_propmatAddLines
-  if (use_abs_fax_data) {
+  if (lbl_method == LblMethod::FAX) {
     agenda.add("spectral_propmatAddFax", SetWsv{"force_p", force_p}, SetWsv{"force_t", force_t});
-  } else if (use_abs_lookup_data) {
+  } else if (lbl_method == LblMethod::LUT) {
     agenda.add("spectral_propmatAddLookup",
                SetWsv{"no_negative_absorption", no_negative_absorption},
                SetWsv{"p_interp_order", p_interp_order},
