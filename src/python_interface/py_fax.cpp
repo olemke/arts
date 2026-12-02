@@ -16,9 +16,6 @@ void py_fax(py::module_& m) try {
       .def_rw("temperature_form",
               &FaxRecord::temperature_form,
               "The functional form of the temperature abscissa\n\n.. :class:`~pyarts3.arts.FaxForm`")
-      .def_rw("combination",
-              &FaxRecord::combination,
-              "How the two factors are combined\n\n.. :class:`~pyarts3.arts.FaxCombination`")
       .def_rw("temperature_variable",
               &FaxRecord::temperature_variable,
               "The temperature abscissa\n\n.. :class:`~pyarts3.arts.FaxTemperatureVariable`")

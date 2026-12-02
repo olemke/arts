@@ -1,7 +1,6 @@
 #pragma once
 
 #include <atm.h>
-#include <enumsFaxCombination.h>
 #include <enumsFaxForm.h>
 #include <enumsFaxTemperatureVariable.h>
 #include <lbl.h>
@@ -17,7 +16,7 @@ namespace fax {
  * The defaults are the "atmospheric_nolog" training configuration of the
  * Python FAX reference implementation: stratified sampling of the part of the
  * (p, T) plane the atmosphere occupies, a shifted reciprocal Laurent pressure
- * form, a rational temperature form, and a product combination.
+ * form, and a rational temperature form.
  */
 struct TrainingConfig {
   //! The functional form of the pressure abscissa
@@ -25,9 +24,6 @@ struct TrainingConfig {
 
   //! The functional form of the temperature abscissa
   FaxForm temperature_form{FaxForm::Rational};
-
-  //! How the two factors are combined
-  FaxCombination combination{FaxCombination::Product};
 
   //! The temperature abscissa
   FaxTemperatureVariable temperature_variable{FaxTemperatureVariable::dT};

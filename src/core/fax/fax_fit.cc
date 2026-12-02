@@ -67,33 +67,20 @@ void fit_chunk(FaxRecord&            rec,
   const Index n_p = rec.pressure_coefficients.nrows();
   const Index n_t = rec.temperature_coefficients.nrows();
 
-  // The log model is additive in the logarithm of the relative cross-section
+  // The model is the product of the two factors, relative to the reference
   Matrix target(n_cases, n_freq);
   for (Index j = 0; j < n_freq; j++) {
     const Numeric xsec0 = rec.xsec0[ibeg + j];
-    for (Index i = 0; i < n_cases; i++) {
-      target[i, j] = reference[i, j] / xsec0;
-      if (config.combination == FaxCombination::Log) target[i, j] = std::log(target[i, j]);
-    }
+    for (Index i = 0; i < n_cases; i++) target[i, j] = reference[i, j] / xsec0;
   }
 
   Matrix weights(n_cases, n_freq, 0.0);
-  if (config.combination == FaxCombination::Product) {
-    for (Index j = 0; j < n_freq; j++) {
-      const Numeric keep_above = xsec_floor / rec.xsec0[ibeg + j];
-      for (Index i = 0; i < n_cases; i++) {
-        if (target[i, j] > keep_above) {
-          const Numeric w = 1.0 / target[i, j];
-          weights[i, j]   = w * w;
-        }
-      }
-    }
-  } else {
-    const Numeric log_floor = std::log(xsec_floor);
-    for (Index j = 0; j < n_freq; j++) {
-      const Numeric keep_above = log_floor - std::log(rec.xsec0[ibeg + j]);
-      for (Index i = 0; i < n_cases; i++) {
-        if (target[i, j] > keep_above) weights[i, j] = 1.0;
+  for (Index j = 0; j < n_freq; j++) {
+    const Numeric keep_above = xsec_floor / rec.xsec0[ibeg + j];
+    for (Index i = 0; i < n_cases; i++) {
+      if (target[i, j] > keep_above) {
+        const Numeric w = 1.0 / target[i, j];
+        weights[i, j]   = w * w;
       }
     }
   }
@@ -101,100 +88,65 @@ void fit_chunk(FaxRecord&            rec,
   Matrix pressure_coeffs(n_p, n_freq, 0.0);
   Matrix temperature_coeffs(n_t, n_freq, 0.0);
 
-  if (config.combination == FaxCombination::Product) {
-    Matrix p_pred(n_cases, n_freq, 1.0);
-    Vector prev_rss(n_freq, std::numeric_limits<Numeric>::infinity());
+  Matrix p_pred(n_cases, n_freq, 1.0);
+  Vector prev_rss(n_freq, std::numeric_limits<Numeric>::infinity());
 
-    for (Index iter = 0; iter < std::max<Index>(1, config.max_iter); iter++) {
-      Matrix ratio(n_cases, n_freq), scaled_weights(n_cases, n_freq), t_pred(n_cases, n_freq);
+  for (Index iter = 0; iter < std::max<Index>(1, config.max_iter); iter++) {
+    Matrix ratio(n_cases, n_freq), scaled_weights(n_cases, n_freq), t_pred(n_cases, n_freq);
 
-      // Fit T given P
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) {
-          ratio[i, j]          = target[i, j] / p_pred[i, j];
-          scaled_weights[i, j] = p_pred[i, j] * p_pred[i, j] * weights[i, j];
-        }
+    // Fit T given P
+    for (Index j = 0; j < n_freq; j++) {
+      for (Index i = 0; i < n_cases; i++) {
+        ratio[i, j]          = target[i, j] / p_pred[i, j];
+        scaled_weights[i, j] = p_pred[i, j] * p_pred[i, j] * weights[i, j];
       }
-      temperature_coeffs = fit(config.temperature_form, x_t, ratio, scaled_weights, x_t[i_ref]);
-      evaluate(config.temperature_form, t_pred, x_t, temperature_coeffs);
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) t_pred[i, j] = std::max(t_pred[i, j], 1e-12);
-      }
-
-      // Fit P given T
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) {
-          ratio[i, j]          = target[i, j] / t_pred[i, j];
-          scaled_weights[i, j] = t_pred[i, j] * t_pred[i, j] * weights[i, j];
-        }
-      }
-      pressure_coeffs = fit(config.pressure_form, x_p, ratio, scaled_weights, x_p[i_ref]);
-      evaluate(config.pressure_form, p_pred, x_p, pressure_coeffs);
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) p_pred[i, j] = std::max(p_pred[i, j], 1e-12);
-      }
-
-      Vector rss(n_freq, 0.0);
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) {
-          const Numeric d  = p_pred[i, j] * t_pred[i, j] - target[i, j];
-          rss[j]          += weights[i, j] * d * d;
-        }
-      }
-
-      bool converged = iter > 0;
-      for (Index j = 0; j < n_freq; j++) {
-        if (not(prev_rss[j] - rss[j] < 1e-10 * prev_rss[j])) converged = false;
-      }
-      prev_rss = rss;
-
-      if (converged) break;
+    }
+    temperature_coeffs = fit(config.temperature_form, x_t, ratio, scaled_weights, x_t[i_ref]);
+    evaluate(config.temperature_form, t_pred, x_t, temperature_coeffs);
+    for (Index j = 0; j < n_freq; j++) {
+      for (Index i = 0; i < n_cases; i++) t_pred[i, j] = std::max(t_pred[i, j], 1e-12);
     }
 
-    // The alternating fit leaves a bias because the two factors are not fitted jointly
-    refine_joint(pressure_coeffs,
-                 temperature_coeffs,
-                 config.pressure_form,
-                 config.temperature_form,
-                 x_p,
-                 x_t,
-                 target,
-                 weights,
-                 i_ref);
-  } else {
-    Matrix residual(n_cases, n_freq), p_pred(n_cases, n_freq, 0.0), t_pred(n_cases, n_freq, 0.0);
-    Vector prev_rss(n_freq, std::numeric_limits<Numeric>::infinity());
-
-    for (Index iter = 0; iter < std::max<Index>(1, config.max_iter); iter++) {
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) residual[i, j] = target[i, j] - p_pred[i, j];
+    // Fit P given T
+    for (Index j = 0; j < n_freq; j++) {
+      for (Index i = 0; i < n_cases; i++) {
+        ratio[i, j]          = target[i, j] / t_pred[i, j];
+        scaled_weights[i, j] = t_pred[i, j] * t_pred[i, j] * weights[i, j];
       }
-      temperature_coeffs = fit(config.temperature_form, x_t, residual, weights);
-      evaluate(config.temperature_form, t_pred, x_t, temperature_coeffs);
-
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) residual[i, j] = target[i, j] - t_pred[i, j];
-      }
-      pressure_coeffs = fit(config.pressure_form, x_p, residual, weights);
-      evaluate(config.pressure_form, p_pred, x_p, pressure_coeffs);
-
-      Vector rss(n_freq, 0.0);
-      for (Index j = 0; j < n_freq; j++) {
-        for (Index i = 0; i < n_cases; i++) {
-          const Numeric d  = target[i, j] - p_pred[i, j] - t_pred[i, j];
-          rss[j]          += weights[i, j] * d * d;
-        }
-      }
-
-      bool converged = iter > 0;
-      for (Index j = 0; j < n_freq; j++) {
-        if (not(prev_rss[j] - rss[j] < 1e-10 * prev_rss[j])) converged = false;
-      }
-      prev_rss = rss;
-
-      if (converged) break;
     }
+    pressure_coeffs = fit(config.pressure_form, x_p, ratio, scaled_weights, x_p[i_ref]);
+    evaluate(config.pressure_form, p_pred, x_p, pressure_coeffs);
+    for (Index j = 0; j < n_freq; j++) {
+      for (Index i = 0; i < n_cases; i++) p_pred[i, j] = std::max(p_pred[i, j], 1e-12);
+    }
+
+    Vector rss(n_freq, 0.0);
+    for (Index j = 0; j < n_freq; j++) {
+      for (Index i = 0; i < n_cases; i++) {
+        const Numeric d  = p_pred[i, j] * t_pred[i, j] - target[i, j];
+        rss[j]          += weights[i, j] * d * d;
+      }
+    }
+
+    bool converged = iter > 0;
+    for (Index j = 0; j < n_freq; j++) {
+      if (not(prev_rss[j] - rss[j] < 1e-10 * prev_rss[j])) converged = false;
+    }
+    prev_rss = rss;
+
+    if (converged) break;
   }
+
+  // The alternating fit leaves a bias because the two factors are not fitted jointly
+  refine_joint(pressure_coeffs,
+               temperature_coeffs,
+               config.pressure_form,
+               config.temperature_form,
+               x_p,
+               x_t,
+               target,
+               weights,
+               i_ref);
 
   // Frequencies that cannot carry optical depth are not worth fitting
   std::vector<char> dead(n_freq, 0);
@@ -322,7 +274,6 @@ FaxRecord fit_species(const SpeciesEnum&       species,
   FaxRecord rec;
   rec.pressure_form        = config.pressure_form;
   rec.temperature_form     = config.temperature_form;
-  rec.combination          = config.combination;
   rec.temperature_variable = config.temperature_variable;
   rec.ref_pressure         = config.ref_pressure;
   rec.ref_temperature      = config.ref_temperature;
@@ -412,12 +363,8 @@ FaxRecord fit_species(const SpeciesEnum&       species,
 
   // Self-broadening raises the effective pressure above anything in the reference
   const Numeric excess = column_vmr(species) * rec.self_scaling;
-  if (rec.combination == FaxCombination::Product) {
-    rec.x_p_range = Vector2{xp_min, xp_max * (1.0 + excess)};
-  } else {
-    rec.x_p_range = Vector2{xp_min, xp_max + std::log1p(excess)};
-  }
-  rec.x_t_range = Vector2{xt_min, xt_max};
+  rec.x_p_range        = Vector2{xp_min, xp_max * (1.0 + excess)};
+  rec.x_t_range        = Vector2{xt_min, xt_max};
 
   rec.check();
   return rec;

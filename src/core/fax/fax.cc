@@ -29,14 +29,7 @@ bool finite_range(const Vector2& x) { return std::isfinite(x[0]) and std::isfini
 }  // namespace
 
 Numeric FaxRecord::pressure_abscissa(Numeric pressure, Numeric vmr) const {
-  switch (combination) {
-    case FaxCombination::Log:
-      // The trained log model does not remove the reference broadening
-      return std::log((pressure / ref_pressure) * (1.0 + vmr * self_scaling));
-    case FaxCombination::Product:
-      return (pressure / ref_pressure) * (1.0 + vmr * self_scaling) / (1.0 + ref_vmr * self_scaling);
-  }
-  return NAN;
+  return (pressure / ref_pressure) * (1.0 + vmr * self_scaling) / (1.0 + ref_vmr * self_scaling);
 }
 
 Numeric FaxRecord::temperature_abscissa(Numeric temperature) const {
@@ -65,18 +58,10 @@ void FaxRecord::xsec_from_x(VectorView out, Numeric x_p, Numeric x_t) const {
   fax::evaluate(temperature_form, t_scale, x_t, temperature_coefficients);
 
   for (Index i = 0; i < nf; i++) {
-    Numeric x;
+    const Numeric p = std::max(p_scale[i], 0.0);
+    const Numeric t = std::max(t_scale[i], 0.0);
 
-    switch (combination) {
-      case FaxCombination::Log:     x = xsec0[i] * std::exp(p_scale[i] + t_scale[i]); break;
-      case FaxCombination::Product: {
-        const Numeric p = std::max(p_scale[i], 0.0);
-        const Numeric t = std::max(t_scale[i], 0.0);
-        x               = xsec0[i] * p * t;
-        break;
-      }
-      default: x = NAN;
-    }
+    Numeric x = xsec0[i] * p * t;
 
     if (not std::isfinite(x)) x = 0.0;
     out[i] = std::clamp(x, 0.0, MAX_XSEC);
@@ -192,10 +177,10 @@ void FaxRecord::check() const {
 
 bool FaxRecord::equal(const FaxRecord& other) const {
   return pressure_form == other.pressure_form and temperature_form == other.temperature_form and
-         combination == other.combination and temperature_variable == other.temperature_variable and
-         ref_pressure == other.ref_pressure and ref_temperature == other.ref_temperature and
-         ref_vmr == other.ref_vmr and self_scaling == other.self_scaling and f_grid == other.f_grid and
-         xsec0 == other.xsec0 and pressure_coefficients == other.pressure_coefficients and
+         temperature_variable == other.temperature_variable and ref_pressure == other.ref_pressure and
+         ref_temperature == other.ref_temperature and ref_vmr == other.ref_vmr and
+         self_scaling == other.self_scaling and f_grid == other.f_grid and xsec0 == other.xsec0 and
+         pressure_coefficients == other.pressure_coefficients and
          temperature_coefficients == other.temperature_coefficients and
          pressure_coefficient_names == other.pressure_coefficient_names and
          temperature_coefficient_names == other.temperature_coefficient_names and x_p_range == other.x_p_range and
@@ -398,7 +383,6 @@ void xml_io_stream<FaxRecord>::write(std::ostream& os, const FaxRecord& x, bofst
 
   xml_write_to_stream(os, String{toString<0>(x.pressure_form)}, pbofs, "pressure form");
   xml_write_to_stream(os, String{toString<0>(x.temperature_form)}, pbofs, "temperature form");
-  xml_write_to_stream(os, String{toString<0>(x.combination)}, pbofs, "combination");
   xml_write_to_stream(os, String{toString<0>(x.temperature_variable)}, pbofs, "temperature variable");
   xml_write_to_stream(os, x.ref_pressure, pbofs, "reference pressure [Pa]");
   xml_write_to_stream(os, x.ref_temperature, pbofs, "reference temperature [K]");
@@ -428,9 +412,6 @@ void xml_io_stream<FaxRecord>::read(std::istream& is, FaxRecord& x, bifstream* p
 
   xml_read_from_stream(is, form, pbifs);
   x.temperature_form = to<FaxForm>(form);
-
-  xml_read_from_stream(is, form, pbifs);
-  x.combination = to<FaxCombination>(form);
 
   xml_read_from_stream(is, form, pbifs);
   x.temperature_variable = to<FaxTemperatureVariable>(form);
