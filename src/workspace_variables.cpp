@@ -135,8 +135,9 @@ The cross-section is the reference cross-section times a pressure factor and a
 temperature factor, the latter two being functions of the pressure and
 temperature abscissae.
 
-Storage and evaluation are similar to *abs_xfit_data*, but the model is
-analytic in pressure and temperature rather than interpolated in them.
+The map is keyed by the plain species, like *abs_lookup_data*; there is no
+separate FAX species tag.  Evaluation is similar to *abs_xfit_data*, but the
+model is analytic in pressure and temperature rather than interpolated in them.
 
 See :doc:`concept.absorption.fax` for more information on these calculations.
 )--",

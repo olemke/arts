@@ -1063,8 +1063,7 @@ Lastly, the unit option of course just retains the current state [W / m :math:`^
       .values_and_desc = {Value{"Plain", "A plain species, one isotopologue or all."},
                           Value{"Predefined", "A predefined model species."},
                           Value{"Cia", "A pair of collision-induced species."},
-                          Value{"XsecFit", "A cross-section fitting of a model species."},
-                          Value{"Fax", "A FAX functional-form cross-section of a model species."}},
+                          Value{"XsecFit", "A cross-section fitting of a model species."}},
   });
 
   opts.emplace_back(EnumeratedOption{

@@ -127,10 +127,6 @@ SpeciesTag parse_tag(std::string_view text) {
       tag.spec_ind = isot(species, Isotope::Joker, orig);
       tag.type     = SpeciesTagType::XsecFit;
       check(text, orig);
-    } else if (tag_key == "FAX") {
-      tag.spec_ind = isot(species, Isotope::Joker, orig);
-      tag.type     = SpeciesTagType::Fax;
-      check(text, orig);
     } else {
       try {
         tag.spec_ind = isot(species, tag_key, orig);
@@ -174,7 +170,6 @@ SpeciesTagTypeStatus::SpeciesTagTypeStatus(const ArrayOfSpeciesTag& abs_species)
       case SpeciesTagType::Predefined: Predefined = true; break;
       case SpeciesTagType::Cia:        Cia = true; break;
       case SpeciesTagType::XsecFit:    XsecFit = true; break;
-      case SpeciesTagType::Fax:        Fax = true; break;
     }
   }
 }

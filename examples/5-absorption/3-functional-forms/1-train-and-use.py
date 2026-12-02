@@ -25,7 +25,7 @@ import pyarts3 as pyarts
 
 # Set up the line-by-line data for H2O on a broad band
 ws = pyarts.Workspace()
-ws.abs_speciesSet(species=["H2O"])
+ws.abs_speciesSet(species=["H2O-161"])
 
 pyarts.data.download()
 ws.ReadCatalogData()
@@ -53,6 +53,7 @@ The trained models are stored in *abs_fax_data*.  Here the default model, a
 shifted reciprocal Laurent pressure form times a rational temperature form,
 is used.  The reference state is 1e4 Pa and 240 K.
 """
+ws.abs_fax_dataInit()
 t_train = time.perf_counter()
 ws.abs_fax_dataTrain(species="H2O")
 t_train = time.perf_counter() - t_train
@@ -62,15 +63,15 @@ Write the trained models to a directory and read them back into a new
 workspace.
 
 *abs_fax_dataSaveSplit* writes one ``<SPECIES>-FAX.xml`` file per species,
-and *abs_fax_dataReadSpeciesSplitCatalog* reads them back for the species in
-*abs_species*.  The ``-FAX`` suffix tells ARTS to treat the species as a FAX
-species.  This is also what *spectral_propmat_agendaAuto* uses to include
-*spectral_propmatAddFax* in the absorption calculation.
+and *abs_fax_dataReadSpeciesSplitCatalog* reads them back for the plain species
+in *abs_species*.  The species tag is just ``H2O``; the ``-FAX`` suffix only
+belongs to the file name.  Like the lookup table, FAX data is selected by
+``use_abs_fax_data`` in *spectral_propmat_agendaAuto*.
 """
 ws.abs_fax_dataSaveSplit(dir="fax")
 
 ws2 = pyarts.Workspace()
-ws2.abs_speciesSet(species=["H2O-FAX"])
+ws2.abs_speciesSet(species=["H2O"])
 ws2.abs_fax_dataReadSpeciesSplitCatalog(basename="fax/")
 
 atm = pyarts.arts.AtmPoint()

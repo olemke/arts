@@ -132,8 +132,8 @@ def test_xml_round_trip_and_catalog():
         ]
 
         ws2 = pyarts.Workspace()
-        ws2.abs_speciesSet(species=["H2O-FAX", "O3-FAX"])
-        ws2.ReadCatalogData(basename=str(root) + "/")
+        ws2.abs_speciesSet(species=["H2O", "O3"])
+        ws2.abs_fax_dataReadSpeciesSplitCatalog(basename=str(root) + "/fax/")
 
         assert sorted(ws2.abs_fax_data.keys()) == ["H2O", "O3"]
         for species, rec in records.items():
@@ -195,7 +195,7 @@ def _lbl_xsec(atm, f):
     above.pressure = atm.pressure * 1.2
 
     ws = pyarts.Workspace()
-    ws.abs_speciesSet(species=["O3"])
+    ws.abs_speciesSet(species=["H2O-161"])
     ws.ReadCatalogData()
     ws.freq_grid = f
     _trim_lines(ws)
@@ -207,34 +207,41 @@ def _lbl_xsec(atm, f):
         water_perturbation=pyarts.arts.AscendingGrid(),
     )
     out = ws.abs_lookup_data.spectral_propmat(
-        f=f, atm=atm, spec="O3", p_interp_order=1, f_interp_order=1
+        f=f, atm=atm, spec="H2O", p_interp_order=1, f_interp_order=1
     )
-    return np.asarray(out)[:, 0] / atm.number_density("O3")
+    return np.asarray(out)[:, 0] / atm.number_density("H2O")
 
 
 def test_train_against_lines():
     f = np.linspace(3.0e12, 3.1e12, 5)
 
     ws = pyarts.Workspace()
-    ws.abs_speciesSet(species=["O3"])
+    ws.abs_speciesSet(species=["H2O-161"])
     ws.ReadCatalogData()
     ws.freq_grid = f
     _trim_lines(ws)
+    ws.abs_fax_dataInit()
 
     with tempfile.TemporaryDirectory() as tmp:
         ws.abs_fax_dataTrain(
-            species="O3",
+            species="H2O",
             n_samples=120,
             max_iter=2,
             random_seed=5,
         )
+
+        ws.spectral_propmat_agendaAuto(use_abs_fax_data=1)
+        agenda_methods = [method.name for method in ws.spectral_propmat_agenda.methods]
+        assert "spectral_propmatAddFax" in agenda_methods
+        assert "spectral_propmatAddLines" not in agenda_methods
+
         ws.abs_fax_dataSaveSplit(dir=str(Path(tmp) / "fax"))
-        assert (Path(tmp) / "fax" / "O3-FAX.xml").exists()
+        assert (Path(tmp) / "fax" / "H2O-FAX.xml").exists()
 
         ws2 = pyarts.Workspace()
-        ws2.abs_speciesSet(species=["O3-FAX"])
-        ws2.ReadCatalogData(basename=tmp + "/")
-        rec = ws2.abs_fax_data["O3"]
+        ws2.abs_speciesSet(species=["H2O-161"])
+        ws2.abs_fax_dataReadSpeciesSplitCatalog(basename=tmp + "/fax/")
+        rec = ws2.abs_fax_data["H2O"]
 
     # The model reproduces the reference state exactly
     np.testing.assert_allclose(
@@ -243,7 +250,7 @@ def test_train_against_lines():
 
     atm = pyarts.arts.AtmPoint()
     atm.temperature = 230.0
-    atm["O3"] = 1e-6
+    atm["H2O"] = 1e-6
     atm["N2"] = 0.7808
     atm["O2"] = 0.2095
 
@@ -262,23 +269,24 @@ def test_train_log_combination():
     f = np.linspace(3.0e12, 3.1e12, 2)
 
     ws = pyarts.Workspace()
-    ws.abs_speciesSet(species=["O3"])
+    ws.abs_speciesSet(species=["H2O-161"])
     ws.ReadCatalogData()
     ws.freq_grid = f
     _trim_lines(ws)
+    ws.abs_fax_dataInit()
     ws.abs_fax_dataTrain(
-        species="O3",
+        species="H2O",
         combination="Log",
         n_samples=120,
         max_iter=2,
         random_seed=3,
     )
 
-    rec = ws.abs_fax_data["O3"]
+    rec = ws.abs_fax_data["H2O"]
 
     atm = pyarts.arts.AtmPoint()
     atm.temperature = 230.0
-    atm["O3"] = 1e-6
+    atm["H2O"] = 1e-6
     atm["N2"] = 0.7808
     atm["O2"] = 0.2095
 

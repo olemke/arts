@@ -544,17 +544,11 @@ in *abs_species*.
   wsm_data["abs_fax_dataReadSpeciesSplitCatalog"] = {
       .desc = R"--(Reads FAX cross-section coefficients
 
-Reads the coefficient files for FAX species defined in *abs_species*.
+Reads the coefficient files for the plain species defined in *abs_species*.
 Each species is read from ``<basename><SPECIES>-FAX.xml``.
 
-.. tip::
-    A common and perhaps more convenient alternative to this method
-    is *ReadCatalogData*.
-
-    If you have downloaded the ARTS catalog data - ``arts-cat-data`` -
-    and set the environment variable ``ARTS_DATA_PATH`` to point to the
-    location of this data, you can use that method to automagically read
-    the data more easily than calling this method directly.
+FAX data is not read by *ReadCatalogData*.  Call this method explicitly, in the
+same way that lookup-table data is prepared separately from the line catalog.
 )--",
       .author    = {"Oliver Lemke", "Ravikiran Hegde"},
       .out       = {"abs_fax_data"},
@@ -576,8 +570,7 @@ Each species is read from ``<basename><SPECIES>-FAX.xml``.
       .desc = R"--(Save FAX coefficients as one file per species.
 
 Writes ``<dir>/<SPECIES>-FAX.xml`` for every species in *abs_fax_data*,
-the same layout that *ReadCatalogData* reads from a ``fax/`` catalog
-sub-directory.
+the layout that *abs_fax_dataReadSpeciesSplitCatalog* reads.
 
 The directory is created if it does not exist.
 )--",
@@ -594,7 +587,8 @@ The directory is created if it does not exist.
 
 For every species selected from *abs_species* this computes reference
 cross-sections with line-by-line absorption and fits the FAX functional forms
-to them, storing the result in *abs_fax_data*.
+to them, storing the result in *abs_fax_data*.  The map must exist on the
+workspace; initialize it with *abs_fax_dataInit* or read it first.
 
 The reference cases are sampled in the part of the (p, T) plane the atmosphere
 occupies, so that no case falls in a corner that cannot exist.  Pressure strata
@@ -603,8 +597,8 @@ uniform in pressure.  The temperature range at each pressure is interpolated
 in log pressure from ``temperature_envelope``, whose rows are
 ``(pressure, T_min, T_max)``.
 
-The reference is built from the species' line-by-line tags only, i.e. tags
-without the ``-CIA``, ``-XFIT``, or ``-FAX`` suffix and not a predefined model.
+The reference is built from the species' line-by-line tags only, i.e. plain
+tags without the ``-CIA`` or ``-XFIT`` suffix and not a predefined model.
 The line absorption uses the cutoff of the bands.
 
 The defaults are the "atmospheric_nolog" configuration of the Python FAX
@@ -1874,7 +1868,7 @@ interpolates it onto the current *freq_grid*.
 
   wsm_data["spectral_propmatAddFax"] = {
       .desc =
-          R"--(Calculate absorption cross sections per tag group for FAX species.
+          R"--(Calculate absorption cross sections for species with FAX data.
 
 This evaluates the functional-form cross-sections in *abs_fax_data* at the
 current atmospheric point and interpolates them onto the current *freq_grid*.
@@ -1882,6 +1876,10 @@ current atmospheric point and interpolates them onto the current *freq_grid*.
 The model is analytic in pressure and temperature, so unlike
 *spectral_propmatAddXsecFit* it does not interpolate its coefficients; only the
 frequency grid is interpolated.
+
+FAX models replace the line-by-line absorption of their species.  Use
+*spectral_propmat_agendaAuto* with ``use_abs_fax_data`` to select this method
+instead of *spectral_propmatAddLines*.
 )--",
       .author    = {"Oliver Lemke", "Ravikiran Hegde"},
       .out       = {"spectral_propmat"},
@@ -4751,11 +4749,10 @@ Wraps:
 - *abs_bandsReadSpeciesSplitCatalog* with "lines/" added to ``basename``
 - *abs_cia_dataReadSpeciesSplitCatalog* with "cia/" added to ``basename``
 - *abs_xfit_dataReadSpeciesSplitCatalog* with "xsec/" added to ``basename``
-- *abs_fax_dataReadSpeciesSplitCatalog* with "fax/" added to ``basename``
 - *abs_predef_dataReadSpeciesSplitCatalog* with "predef/" added to ``basename`` and ``name_missing`` = 1
 )--",
       .author    = {"Richard Larsson"},
-      .out       = {"abs_predef_data", "abs_xfit_data", "abs_fax_data", "abs_cia_data", "abs_bands"},
+      .out       = {"abs_predef_data", "abs_xfit_data", "abs_cia_data", "abs_bands"},
       .in        = {"abs_species"},
       .gin       = {"basename", "ignore_missing"},
       .gin_type  = {"String", "Index"},
@@ -7936,11 +7933,12 @@ source derivatives, without modifying global catalogue state.
           arts::format("Method name collision: \"{}\" already exists in the workspace methods", meta));
     }
 
-    std::vector<std::string> gin{"use_abs_lookup_data"};
-    std::vector<std::string> gin_type{"Index"};
+    std::vector<std::string> gin{"use_abs_lookup_data", "use_abs_fax_data"};
+    std::vector<std::string> gin_type{"Index", "Index"};
     std::vector<std::string> gin_desc{
-        "Whether or not to use the lookup table instead of pure line-by-line calculations"};
-    std::vector<std::optional<Wsv>> gin_value{Index{0}};
+        "Whether or not to use the lookup table instead of pure line-by-line calculations",
+        "Whether or not to use FAX data instead of pure line-by-line or lookup-table calculations"};
+    std::vector<std::optional<Wsv>> gin_value{Index{0}, Index{0}};
 
     for (auto& method : {"spectral_propmatInit",
                          "spectral_propmatAddCIA",
@@ -7988,6 +7986,11 @@ The following methods are considered for addition to the agenda:
 
 If ``use_abs_lookup_data`` evaluates to true, lookup table
 calculations, via *spectral_propmatAddLookup*, are used instead of *spectral_propmatAddLines*.
+
+If ``use_abs_fax_data`` evaluates to true, FAX calculations, via
+*spectral_propmatAddFax*, are used instead of *spectral_propmatAddLines* and
+*spectral_propmatAddLookup*.  All absorbing species must then have a record in
+*abs_fax_data*.  The two flags cannot be set at the same time.
 
 Note that the signature of this method changes depending on the input methods.  This is important
 because several generic input parameters are used in the methods.  Please see the individual methods
