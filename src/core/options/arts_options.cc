@@ -1081,17 +1081,6 @@ See :doc:`concept.absorption.fax` for the definitions of the forms.
   });
 
   opts.emplace_back(EnumeratedOption{
-      .name = "FaxCombination",
-      .desc = R"(How the pressure and temperature factors of a FAX model are combined.
-
-See :doc:`concept.absorption.fax` for the definitions of the combinations.
-)",
-      .values_and_desc =
-          {Value{"Log", "The cross-section is the reference value times exp(P + T)."},
-           Value{"Product", "The cross-section is the reference value times P times T."}},
-  });
-
-  opts.emplace_back(EnumeratedOption{
       .name            = "FaxTemperatureVariable",
       .desc            = "The temperature abscissa of a FAX cross-section model.\n",
       .values_and_desc = {Value{"dT", "The temperature difference to the reference temperature."},

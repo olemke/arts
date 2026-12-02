@@ -603,8 +603,8 @@ The line absorption uses the cutoff of the bands.
 
 The defaults are the "atmospheric_nolog" configuration of the Python FAX
 reference implementation: a ``ShiftedReciprocalLaurent`` pressure form, a
-``Rational`` temperature form, a product combination, ``ref_pressure`` = 1e4 Pa
-and ``ref_temperature`` = 240 K.
+``Rational`` temperature form, ``ref_pressure`` = 1e4 Pa and
+``ref_temperature`` = 240 K.
 
 The cross-section below which a frequency is not worth fitting is derived from
 the species' representative column amount when ``xsec_floor`` is negative.
@@ -631,7 +631,6 @@ with a different number of threads.
               "xsec_floor",
               "pressure_form",
               "temperature_form",
-              "combination",
               "temperature_variable",
               "max_iter",
               "frequency_chunk",
@@ -647,7 +646,6 @@ with a different number of threads.
                    "Numeric",
                    "Numeric",
                    "Numeric",
-                   "String",
                    "String",
                    "String",
                    "String",
@@ -667,7 +665,6 @@ with a different number of threads.
                     Numeric{-1.0},
                     String{"ShiftedReciprocalLaurent"},
                     String{"Rational"},
-                    String{"Product"},
                     String{"dT"},
                     Index{4},
                     Index{2000},
@@ -685,7 +682,6 @@ with a different number of threads.
                    R"--(Cross-sections below this are not fitted, negative means the relevance floor)--",
                    R"--(The pressure functional form, see *FaxForm*)--",
                    R"--(The temperature functional form, see *FaxForm*)--",
-                   R"--(How the two factors combine, see *FaxCombination*)--",
                    R"--(The temperature abscissa, see *FaxTemperatureVariable*)--",
                    R"--(The number of alternating least-squares iterations)--",
                    R"--(The number of frequencies fitted at a time)--",

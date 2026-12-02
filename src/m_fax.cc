@@ -109,7 +109,6 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
                        const Numeric&             xsec_floor_,
                        const String&              pressure_form,
                        const String&              temperature_form,
-                       const String&              combination,
                        const String&              temperature_variable,
                        const Index&               max_iter,
                        const Index&               frequency_chunk,
@@ -121,7 +120,6 @@ void abs_fax_dataTrain(FaxRecords&                abs_fax_data,
   fax::TrainingConfig config;
   config.pressure_form        = to<FaxForm>(pressure_form);
   config.temperature_form     = to<FaxForm>(temperature_form);
-  config.combination          = to<FaxCombination>(combination);
   config.temperature_variable = to<FaxTemperatureVariable>(temperature_variable);
   config.ref_pressure         = ref_pressure;
   config.ref_temperature      = ref_temperature;

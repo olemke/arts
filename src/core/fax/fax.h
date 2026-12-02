@@ -1,7 +1,6 @@
 #pragma once
 
 #include <atm.h>
-#include <enumsFaxCombination.h>
 #include <enumsFaxForm.h>
 #include <enumsFaxTemperatureVariable.h>
 #include <lbl.h>
@@ -26,9 +25,6 @@ struct FaxRecord {
 
   //! The functional form of the temperature abscissa
   FaxForm temperature_form{FaxForm::Rational};
-
-  //! How the pressure and temperature factors are combined
-  FaxCombination combination{FaxCombination::Product};
 
   //! The temperature abscissa
   FaxTemperatureVariable temperature_variable{FaxTemperatureVariable::dT};
@@ -188,8 +184,6 @@ template <> struct std::formatter<FaxRecord> {
                 toString<0>(v.pressure_form),
                 "\ntemperature form: "sv,
                 toString<0>(v.temperature_form),
-                "\ncombination: "sv,
-                toString<0>(v.combination),
                 "\ntemperature variable: "sv,
                 toString<0>(v.temperature_variable),
                 "\nreference pressure: "sv,

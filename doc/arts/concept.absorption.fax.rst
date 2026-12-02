@@ -63,21 +63,18 @@ Each factor is a *FaxForm*:
 *Null*
     Identically zero with no coefficients.
 
-The Combination
-***************
+The Product
+***********
 
-The two factors are combined in one of two ways, see *FaxCombination*:
+The two factors are multiplied,
 
-*Product*
-    :math:`\sigma = \sigma_0 \, F_p \, F_T`, with each factor clipped to be
-    non-negative.  This is the combination of the "nolog" models, and the one
-    used by the trained gas optics shipped with the Python FAX package.  It
-    costs no transcendental function per spectral point.
+.. math::
 
-*Log*
-    :math:`\sigma = \sigma_0 \exp(F_p + F_T)`.  The model is additive in the
-    logarithm of the cross-section, which makes the fit linear in each factor
-    when the other is held fixed.
+    \sigma = \sigma_0 \, F_p \, F_T,
+
+with each factor clipped to be non-negative.  This is the "nolog" model, and
+the one used by the trained gas optics shipped with the Python FAX package.  It
+costs no transcendental function per spectral point.
 
 The Data
 ********

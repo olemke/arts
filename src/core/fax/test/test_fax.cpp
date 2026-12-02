@@ -179,7 +179,6 @@ FaxRecord make_record() {
   FaxRecord r;
   r.pressure_form        = FaxForm::ShiftedReciprocalLaurent;
   r.temperature_form     = FaxForm::Rational;
-  r.combination          = FaxCombination::Product;
   r.temperature_variable = FaxTemperatureVariable::dT;
   r.ref_pressure         = 1e4;
   r.ref_temperature      = 240.0;
