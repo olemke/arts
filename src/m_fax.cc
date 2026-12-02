@@ -57,7 +57,7 @@ void abs_fax_dataReadSpeciesSplitCatalog(FaxRecords&              abs_fax_data,
 
   std::set<SpeciesEnum> unique_species;
   for (const auto& sp : abs_species) {
-    if (sp.Type() == SpeciesTagType::Fax) unique_species.insert(sp.Spec());
+    if (sp.Type() == SpeciesTagType::Plain) unique_species.insert(sp.Spec());
   }
 
   String tmpbasename = basename;

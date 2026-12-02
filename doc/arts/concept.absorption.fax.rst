@@ -87,22 +87,24 @@ reference cross-sections, the pressure and temperature coefficients (one column
 per frequency), the reference state and the fitted abscissa ranges.
 
 FAX data is stored as one XML file per species, ``fax/<SPECIES>-FAX.xml``, and
-is read by *ReadCatalogData* from the catalog's ``fax/`` sub-directory, exactly
-like cross-section fits are read from ``xsec/``.  A species using FAX data is
-tagged with the ``-FAX`` suffix, e.g. ``H2O-FAX``.  See *SpeciesTag*.
+is read by *abs_fax_dataReadSpeciesSplitCatalog* for the plain species in
+*abs_species*.  The ``-FAX`` suffix is only part of the file name; the species
+tag itself is the ordinary plain tag, e.g. ``H2O``.  Like lookup-table data,
+FAX data is not read by *ReadCatalogData*.
 
 Training
 ********
 
 *abs_fax_dataTrain* samples the part of the (p, T) plane the atmosphere
 occupies, computes line-by-line reference cross-sections there, and fits the
-coefficients per frequency.  The fit alternates between the two factors and
+coefficients per frequency.  Initialize *abs_fax_data* with *abs_fax_dataInit*
+before calling it.  The fit alternates between the two factors and
 then refines them jointly, so that a factor that runs through zero or that puts
 a pole in range can be rejected.  Frequencies whose cross-section cannot carry
 optical depth anywhere in a column are set to zero rather than fitted.
 
-The reference is built from the species' line-by-line tags only, i.e. tags
-without the ``-CIA``, ``-XFIT``, or ``-FAX`` suffix and not a predefined model.
+The reference is built from the species' line-by-line tags only, i.e. plain
+tags without the ``-CIA`` or ``-XFIT`` suffix and not a predefined model.
 The line absorption uses the cutoff of the bands.
 
 The trained model can be written into a catalog with *abs_fax_dataSaveSplit*.
@@ -111,13 +113,16 @@ Using the Model
 ***************
 
 Once the data is on the workspace in *abs_fax_data*, *spectral_propmatAddFax*
-adds the absorption to the propagation matrix.  It is included automatically by
-*spectral_propmat_agendaAuto* when FAX species are tagged or FAX data is
-present::
+adds the absorption to the propagation matrix.  Like the lookup table, FAX is
+selected by a flag on *spectral_propmat_agendaAuto*, which then uses FAX
+instead of *spectral_propmatAddLines*::
 
-    ws.abs_speciesSet(species=["H2O-FAX", "CO2-FAX"])
-    ws.ReadCatalogData()
-    ws.spectral_propmat_agendaAuto()
+    ws.abs_speciesSet(species=["H2O", "CO2"])
+    ws.abs_fax_dataReadSpeciesSplitCatalog(basename="fax/")
+    ws.spectral_propmat_agendaAuto(use_abs_fax_data=1)
+
+All absorbing species must have a FAX record when ``use_abs_fax_data`` is set,
+because no line-by-line absorption is added for them.
 
 The model is analytic in pressure and temperature, so only its frequency grid
 is interpolated: the cross-sections are evaluated on the record's own grid and
