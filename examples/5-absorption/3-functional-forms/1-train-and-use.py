@@ -66,7 +66,7 @@ workspace.
 and *abs_fax_dataReadSpeciesSplitCatalog* reads them back for the plain species
 in *abs_species*.  The species tag is just ``H2O``; the ``-FAX`` suffix only
 belongs to the file name.  Like the lookup table, FAX data is selected by
-``use_abs_fax_data`` in *spectral_propmat_agendaAuto*.
+``lbl_method="FAX"`` in *spectral_propmat_agendaAuto*.
 """
 ws.abs_fax_dataSaveSplit(dir="fax")
 

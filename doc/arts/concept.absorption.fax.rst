@@ -111,15 +111,15 @@ Using the Model
 
 Once the data is on the workspace in *abs_fax_data*, *spectral_propmatAddFax*
 adds the absorption to the propagation matrix.  Like the lookup table, FAX is
-selected by a flag on *spectral_propmat_agendaAuto*, which then uses FAX
-instead of *spectral_propmatAddLines*::
+selected with ``lbl_method="FAX"`` on *spectral_propmat_agendaAuto*, which
+then uses FAX instead of *spectral_propmatAddLines*::
 
     ws.abs_speciesSet(species=["H2O", "CO2"])
     ws.abs_fax_dataReadSpeciesSplitCatalog(basename="fax/")
-    ws.spectral_propmat_agendaAuto(use_abs_fax_data=1)
+    ws.spectral_propmat_agendaAuto(lbl_method="FAX")
 
-All absorbing species must have a FAX record when ``use_abs_fax_data`` is set,
-because no line-by-line absorption is added for them.
+All absorbing species must have a FAX record when ``lbl_method="FAX"`` is
+set, because no line-by-line absorption is added for them.
 
 The model is analytic in pressure and temperature, so only its frequency grid
 is interpolated: the cross-sections are evaluated on the record's own grid and

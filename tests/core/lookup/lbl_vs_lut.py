@@ -82,7 +82,7 @@ def compare(name, hitran_s, freq_grid, build_table, temperature_offsets, interp)
             ws.atm_field["H2O"].data.data = wdata * water_ratio
 
             t = time()
-            ws.spectral_propmat_agendaAuto(use_abs_lookup_data=0)
+            ws.spectral_propmat_agendaAuto(lbl_method="LBL")
             ws.spectral_radClearskyEmission()
             ws.spectral_radApplyUnitFromSpectralRadiance()
             lbl = ws.spectral_rad[:, 0] * 1.0
@@ -92,7 +92,7 @@ def compare(name, hitran_s, freq_grid, build_table, temperature_offsets, interp)
             ws.spectral_propmat_agendaAuto(
                 f_interp_order=0,
                 p_interp_order=5,
-                use_abs_lookup_data=1,
+                lbl_method="LUT",
                 **interp,
             )
             ws.spectral_radClearskyEmission()

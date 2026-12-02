@@ -212,7 +212,7 @@ def test_train_against_lines():
             random_seed=5,
         )
 
-        ws.spectral_propmat_agendaAuto(use_abs_fax_data=1)
+        ws.spectral_propmat_agendaAuto(lbl_method="FAX")
         agenda_methods = [method.name for method in ws.spectral_propmat_agenda.methods]
         assert "spectral_propmatAddFax" in agenda_methods
         assert "spectral_propmatAddLines" not in agenda_methods
