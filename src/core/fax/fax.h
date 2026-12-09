@@ -144,8 +144,20 @@ void reference_xsec(VectorView                       xsec,
 //! The volume mixing ratio a species' FAX model is referenced at
 [[nodiscard]] Numeric reference_vmr(const SpeciesEnum& species);
 
-//! The self-broadening scaling of a species' pressure abscissa
-[[nodiscard]] Numeric self_scaling(const SpeciesEnum& species);
+/*! The self-broadening excess of a species' pressure abscissa
+ *
+ * The median of ``gamma_self / gamma_air - 1`` over the species' catalogue
+ * lines, using the G0 coefficients at the catalogue reference temperature.
+ * Only lines centred within *freq_grid* extended by their band's line cutoff
+ * are used.  Returns 0 when no line has both widths.
+ *
+ * @param[in] species The species
+ * @param[in] abs_bands The catalogue bands
+ * @param[in] freq_grid The frequency grid the model is trained on
+ */
+[[nodiscard]] Numeric self_broadening_excess(const SpeciesEnum&     species,
+                                             const AbsorptionBands& abs_bands,
+                                             const AscendingGrid&   freq_grid);
 
 //! The representative maximum column-mean volume mixing ratio of a species
 [[nodiscard]] Numeric column_vmr(const SpeciesEnum& species);

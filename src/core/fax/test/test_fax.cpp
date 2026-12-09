@@ -211,6 +211,66 @@ FaxRecord make_record() {
   return r;
 }
 
+void set_g0(lbl::line& line, const SpeciesEnum& species, Numeric width) {
+  line.ls.single_models[species].data[LineShapeModelVariable::G0] =
+      lbl::temperature::data(LineShapeModelType::T0, Vector{width});
+}
+
+void test_self_broadening_excess() {
+  const QuantumIdentifier key{"H2O-161"_isot};
+  AbsorptionBands         bands;
+  auto&                   band = bands[key];
+
+  const Vector f0{1.0e11, 2.0e11, 3.0e11, 4.0e11, 5.0e11};
+  const Vector ratio{2.0, 4.0, 8.0, 16.0, 32.0};
+  for (Index i = 0; i < static_cast<Index>(f0.size()); i++) {
+    lbl::line line;
+    line.f0 = f0[i];
+    set_g0(line, "H2O"_spec, ratio[i]);
+    set_g0(line, "AIR"_spec, 1.0);
+    band.lines.push_back(line);
+  }
+
+  close(fax::self_broadening_excess("H2O"_spec, bands, AscendingGrid{1.0e11, 5.0e11}),
+        7.0,
+        1e-14,
+        "median self-broadening excess");
+
+  band.cutoff = {LineByLineCutoffType::ByLine, 0.0};
+  close(fax::self_broadening_excess("H2O"_spec, bands, AscendingGrid{1.0e11, 2.0e11}),
+        2.0,
+        1e-14,
+        "self-broadening excess frequency window");
+
+  band.cutoff = {LineByLineCutoffType::ByLine, 1.0e11};
+  close(fax::self_broadening_excess("H2O"_spec, bands, AscendingGrid{1.0e11, 2.0e11}),
+        3.0,
+        1e-14,
+        "self-broadening excess line cutoff");
+
+  // A line without an AIR width carries no excess, so it is skipped
+  AbsorptionBands no_air;
+  lbl::line       line;
+  line.f0 = 1.0e11;
+  set_g0(line, "H2O"_spec, 2.0);
+  no_air[key].lines.push_back(line);
+  close(fax::self_broadening_excess("H2O"_spec, no_air, AscendingGrid{0.9e11, 1.1e11}),
+        0.0,
+        0.0,
+        "self-broadening excess without AIR");
+
+  // Bands of another species do not contribute
+  lbl::line other_line;
+  other_line.f0 = 1.0e11;
+  set_g0(other_line, "H2O"_spec, 1.0e6);
+  set_g0(other_line, "AIR"_spec, 1.0);
+  bands[QuantumIdentifier{"CO2-626"_isot}].lines.push_back(other_line);
+  close(fax::self_broadening_excess("H2O"_spec, bands, AscendingGrid{1.0e11, 2.0e11}),
+        3.0,
+        1e-14,
+        "self-broadening excess ignores other species");
+}
+
 void test_sampling() {
   fax::TrainingConfig cfg;
   cfg.n_samples            = 200;
@@ -285,6 +345,7 @@ int main() {
     test_bounds();
     test_pole_free();
     test_fits();
+    test_self_broadening_excess();
     test_sampling();
     test_xml_round_trip();
     test_record_evaluation();

@@ -278,8 +278,9 @@ FaxRecord fit_species(const SpeciesEnum&       species,
   rec.ref_pressure         = config.ref_pressure;
   rec.ref_temperature      = config.ref_temperature;
   rec.ref_vmr              = config.ref_vmr >= 0.0 ? config.ref_vmr : reference_vmr(species);
-  rec.self_scaling         = config.self_scaling >= 0.0 ? config.self_scaling : self_scaling(species);
-  rec.f_grid               = freq_grid;
+  rec.self_scaling =
+      config.self_scaling >= 0.0 ? config.self_scaling : self_broadening_excess(species, abs_bands, freq_grid);
+  rec.f_grid = freq_grid;
   rec.set_coefficient_names();
 
   const Numeric xsec_floor = config.xsec_floor > 0.0 ? config.xsec_floor : xsec_relevance_floor(species);

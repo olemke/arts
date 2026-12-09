@@ -37,7 +37,7 @@ struct TrainingConfig {
   //! The reference volume mixing ratio, < 0 means the per-species value
   Numeric ref_vmr{-1.0};
 
-  //! The self-broadening scaling, < 0 means the per-species value
+  //! The self-broadening excess, < 0 means derived from the catalogue lines reaching the grid
   Numeric self_scaling{-1.0};
 
   //! The reference cross-section below which a frequency is not fitted, < 0 means the relevance floor

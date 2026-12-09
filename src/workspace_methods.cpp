@@ -624,8 +624,9 @@ reference implementation: a ``ShiftedReciprocalLaurent`` pressure form, a
 
 The cross-section below which a frequency is not worth fitting is derived from
 the species' representative column amount when ``xsec_floor`` is negative.
-The same holds for ``ref_vmr`` and ``self_scaling``, which fall back to the
-per-species values when negative.
+The same holds for ``ref_vmr``.  When ``self_scaling`` is negative it is the
+median of ``gamma_self / gamma_air - 1`` over the catalogue lines reaching the
+grid, taken from their ``G0`` coefficients.
 
 The reference calculation and the per-frequency fits are threaded.  As the fit
 is nonlinear, the coefficients may differ in their last digits between runs
@@ -694,7 +695,7 @@ with a different number of threads.
                    R"--(The reference pressure)--",
                    R"--(The reference temperature)--",
                    R"--(The reference volume mixing ratio, negative means per species)--",
-                   R"--(The self-broadening scaling, negative means per species)--",
+                   R"--(The self-broadening excess, negative means from the catalogue lines)--",
                    R"--(Cross-sections below this are not fitted, negative means the relevance floor)--",
                    R"--(The pressure functional form, see *FaxForm*)--",
                    R"--(The temperature functional form, see *FaxForm*)--",

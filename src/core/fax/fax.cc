@@ -9,6 +9,7 @@
 #include <cmath>
 #include <filesystem>
 #include <limits>
+#include <vector>
 
 #include "fax_form.h"
 
@@ -206,16 +207,55 @@ Numeric reference_vmr(const SpeciesEnum& species) {
   return REF_VMR;
 }
 
-Numeric self_scaling(const SpeciesEnum& species) {
-  if (species == "H2O"_spec) return 4.078;
-  if (species == "CO2"_spec) return 0.282;
-  if (species == "O3"_spec) return 0.247;
-  if (species == "CH4"_spec) return 0.311;
-  if (species == "N2O"_spec) return 0.254;
-  if (species == "CO"_spec) return 0.067;
-  if (species == "O2"_spec) return 0.004;
-  if (species == "N2"_spec) return 0.006;
-  return 0.0;
+Numeric self_broadening_excess(const SpeciesEnum&     species,
+                               const AbsorptionBands& abs_bands,
+                               const AscendingGrid&   freq_grid) {
+  if (freq_grid.empty()) return 0.0;
+
+  const Numeric fmin = freq_grid.front();
+  const Numeric fmax = freq_grid.back();
+
+  std::vector<Numeric> ratios;
+
+  for (const auto& [key, band] : abs_bands) {
+    if (key.isot.spec != species) continue;
+
+    // Lines outside the band cutoff do not reach the trained grid
+    const Numeric cutoff = band.get_cutoff_frequency();
+    const Numeric lo     = fmin - cutoff;
+    const Numeric hi     = fmax + cutoff;
+
+    for (const auto& line : band.lines) {
+      if (line.f0 < lo or line.f0 > hi) continue;
+
+      const auto self = line.ls.single_models.find(species);
+      const auto air  = line.ls.single_models.find("AIR"_spec);
+      if (self == line.ls.single_models.end() or air == line.ls.single_models.end()) continue;
+
+      const auto g_self = self->second.data.find(LineShapeModelVariable::G0);
+      const auto g_air  = air->second.data.find(LineShapeModelVariable::G0);
+      if (g_self == self->second.data.end() or g_air == air->second.data.end()) continue;
+
+      const Numeric self_width = g_self->second.X(LineShapeModelCoefficient::X0);
+      const Numeric air_width  = g_air->second.X(LineShapeModelCoefficient::X0);
+
+      if (not(air_width > 0.0)) continue;
+
+      const Numeric ratio = self_width / air_width;
+      if (std::isfinite(ratio)) ratios.push_back(ratio);
+    }
+  }
+
+  if (ratios.empty()) return 0.0;
+
+  const auto mid = ratios.begin() + ratios.size() / 2;
+  std::nth_element(ratios.begin(), mid, ratios.end());
+
+  const Numeric upper = *mid;
+  if (ratios.size() % 2 == 1) return upper - 1.0;
+
+  const Numeric lower = *std::max_element(ratios.begin(), mid);
+  return 0.5 * (lower + upper) - 1.0;
 }
 
 Numeric column_vmr(const SpeciesEnum& species) {

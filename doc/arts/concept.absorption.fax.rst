@@ -40,6 +40,13 @@ boundary of the range they were fitted on rather than extrapolated, because the
 forms carry no information outside that range and a rational in particular
 grows fast there.
 
+The scaling :math:`s` is the median of
+:math:`\gamma_{\mathrm{self}} / \gamma_{\mathrm{air}} - 1` over the species'
+catalogue lines, using their ``G0`` coefficients at the catalogue reference
+temperature.  Only lines centred within the trained frequency grid extended by
+their band's line cutoff are used; species whose lines carry no self-broadening
+width use :math:`s = 0`.
+
 The Forms
 *********
 
@@ -102,7 +109,9 @@ optical depth anywhere in a column are set to zero rather than fitted.
 
 The reference is built from the species' line-by-line tags only, i.e. plain
 tags without the ``-CIA`` or ``-XFIT`` suffix and not a predefined model.
-The line absorption uses the cutoff of the bands.
+The line absorption uses the cutoff of the bands.  The self-broadening scaling
+is derived from the same catalogue lines unless a non-negative
+``self_scaling`` is given.
 
 The trained model can be written into a catalog with *abs_fax_dataSaveSplit*.
 

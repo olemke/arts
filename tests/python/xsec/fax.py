@@ -171,6 +171,24 @@ def _trim_lines(ws):
     )
 
 
+def _catalogue_self_broadening_excess(ws, species):
+    """Median G0_self / G0_air - 1 over the catalogue lines on the workspace."""
+    ratios = []
+    for band in ws.abs_bands.values():
+        for line in band.lines:
+            widths = line.ls.single_models
+            try:
+                g_self = widths[species]["G0"].data[0]
+                g_air = widths["AIR"]["G0"].data[0]
+            except KeyError:
+                continue
+            if g_air > 0:
+                ratios.append(g_self / g_air)
+    ratios = np.asarray(ratios)
+    ratios = ratios[np.isfinite(ratios)]
+    return float(np.median(ratios) - 1.0) if ratios.size else 0.0
+
+
 def _lbl_xsec(atm, f):
     """Line-by-line cross-sections through the lookup-table machinery."""
     above = pyarts.arts.AtmPoint(atm)
@@ -202,6 +220,7 @@ def test_train_against_lines():
     ws.ReadCatalogData()
     ws.freq_grid = f
     _trim_lines(ws)
+    expected_self_scaling = _catalogue_self_broadening_excess(ws, "H2O")
     ws.abs_fax_dataInit()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -224,6 +243,8 @@ def test_train_against_lines():
         ws2.abs_speciesSet(species=["H2O-161"])
         ws2.abs_fax_dataReadSpeciesSplitCatalog(basename=tmp + "/fax/")
         rec = ws2.abs_fax_data["H2O"]
+
+    assert np.isclose(rec.self_scaling, expected_self_scaling, rtol=1e-12, atol=0.0)
 
     # The model reproduces the reference state exactly
     np.testing.assert_allclose(
