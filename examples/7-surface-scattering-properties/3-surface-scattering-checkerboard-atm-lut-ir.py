@@ -234,7 +234,7 @@ def build_workspace():
     # Absorption from the lookup table.  The frequency interpolation order is 0
     # because the LUT frequency grid is exactly f_grid; pressure, temperature
     # and humidity interpolate at high order between the coarse LUT nodes.
-    ws.spectral_propmat_agendaAuto(use_abs_lookup_data=1,
+    ws.spectral_propmat_agendaAuto(lbl_method="LUT",
                                    f_interp_order=0,
                                    p_interp_order=5,
                                    t_interp_order=4,
